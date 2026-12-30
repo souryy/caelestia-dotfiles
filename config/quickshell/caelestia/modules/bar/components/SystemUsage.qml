@@ -55,7 +55,7 @@ StyledRect {
             MaterialIcon {
                 Layout.alignment: Qt.AlignHCenter
                 text: "memory"
-                color: root.cpuPct >= 85 ? Colours.palette.error : Colours.palette.primary
+                color: root.cpuPct >= 85 ? Colours.palette.error : Colours.palette.secondary
                 fontStyle: Tokens.font.icon.medium
             }
 
@@ -63,7 +63,7 @@ StyledRect {
                 Layout.alignment: Qt.AlignHCenter
                 text: `${root.cpuPct}%`
                 font: Tokens.font.mono.builders.small.scale(0.95).build()
-                color: root.cpuPct >= 85 ? Colours.palette.error : Colours.palette.primary
+                color: root.cpuPct >= 85 ? Colours.palette.error : Colours.palette.secondary
             }
         }
 
@@ -74,7 +74,7 @@ StyledRect {
             MaterialIcon {
                 Layout.alignment: Qt.AlignHCenter
                 text: "memory_alt"
-                color: root.memPct >= 85 ? Colours.palette.error : Colours.palette.tertiary
+                color: root.memPct >= 85 ? Colours.palette.error : Colours.palette.secondary
                 fontStyle: Tokens.font.icon.medium
             }
 
@@ -82,7 +82,7 @@ StyledRect {
                 Layout.alignment: Qt.AlignHCenter
                 text: `${root.memPct}%`
                 font: Tokens.font.mono.builders.small.scale(0.95).build()
-                color: root.memPct >= 85 ? Colours.palette.error : Colours.palette.tertiary
+                color: root.memPct >= 85 ? Colours.palette.error : Colours.palette.secondary
             }
         }
     }

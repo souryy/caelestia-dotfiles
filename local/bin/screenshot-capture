@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mode="${1:-region}"
+out_dir="$HOME/Pictures/Screenshots"
+mkdir -p "$out_dir"
+out_file="$out_dir/Screenshot_$(date +%Y-%m-%d_%H-%M-%S).png"
+
+exec caelestia screenshot "$mode" -s "$out_file" -c

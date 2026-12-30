@@ -1,7 +1,7 @@
 -- Omarchy-style keybind & window overrides for Caelestia
 return {
-    -- Keep windows 100% opaque in both normal mode and Game Mode
-    windowOpacity              = 1.0,
+    -- Default normal-mode window opacity (Game Mode uses 1.0 via WindowOpacity service)
+    windowOpacity              = 0.95,
 
     -- Workspaces 1..10 are bound via keycodes (code:10..19) in hypr-user.lua
     -- so they work identically on both US and Persian (ir) keyboard layouts.
@@ -48,8 +48,8 @@ return {
     kbShowSidebar              = "SUPER + N",
     kbShowPanels               = "SUPER + ALT + K", -- frees SUPER + K for keybinds cheatsheet
 
-    -- Screenshots & utilities (Omarchy + Caelestia)
-    kbScreenshot               = { "Print", "CTRL + Print" },
-    kbScreenshotRegion         = { "SHIFT + Print", "SUPER + SHIFT + S" },
+    -- Screenshots & utilities (Print & Shift+Print handled in hypr-user.lua via screenshot-capture)
+    kbScreenshot               = "",
+    kbScreenshotRegion         = "SUPER + SHIFT + S",
     kbColorPicker              = "SUPER + Print", -- frees SUPER + SHIFT + C for Utilities
 }

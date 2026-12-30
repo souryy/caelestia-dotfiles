@@ -115,7 +115,7 @@ StyledListView {
     Timer {
         id: schemePreviewTimer
 
-        interval: 1000
+        interval: 50
         repeat: false
         onTriggered: {
             if (root.screenState.launcher && root.displayState === "scheme" && root.currentItem?.modelData) {

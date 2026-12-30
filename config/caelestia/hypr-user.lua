@@ -91,5 +91,9 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.global("caelestia:utilities"))
 hl.bind("SUPER + K", hl.dsp.global("caelestia:keybinds"))
 hl.bind("SUPER + slash", hl.dsp.global("caelestia:keybinds"))
 
+-- Windows-style screenshots (save to ~/Pictures/Screenshots + copy to clipboard)
+hl.bind("Print", hl.dsp.exec_cmd("/home/soury/.local/bin/screenshot-capture region"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("/home/soury/.local/bin/screenshot-capture screen"))
+
 -- Reliable ZWNJ (نیم‌فاصله) in Electron/Wayland apps on Persian layout
 hl.bind("CTRL + SHIFT + code:11", hl.dsp.exec_cmd("/home/soury/.local/bin/persian-zwnj"))
