@@ -1,0 +1,95 @@
+-- Personal & hardware-specific Hyprland overrides (loaded at end of Caelestia hyprland.lua)
+
+-- Monitors
+hl.monitor({ output = "eDP-1", disabled = true, scale = 1.25 })
+hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@75", position = "0x0", scale = 1 })
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+
+-- Hybrid Intel + NVIDIA (Turing TU117M)
+hl.env("NVD_BACKEND", "direct")
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+hl.env("QSG_RHI_BACKEND", "vulkan")
+hl.env("MOZ_ENABLE_WAYLAND", "1")
+
+-- Input, cursor, and XWayland overrides
+hl.config({
+  input = {
+    kb_layout = "us,ir",
+    kb_options = "grp:alt_shift_toggle",
+    repeat_rate = 50,
+    repeat_delay = 300,
+    numlock_by_default = true,
+    sensitivity = -0.26,
+    accel_profile = "flat",
+    natural_scroll = false,
+    scroll_factor = 1.00,
+    touchpad = {
+      natural_scroll = false,
+      scroll_factor = 0.50,
+      disable_while_typing = false,
+      tap_to_click = true,
+      clickfinger_behavior = true,
+      drag_3fg = 1,
+    },
+  },
+  cursor = {
+    -- Prevent Aquamarine cross-GPU cursor blit crashes on hybrid Intel + NVIDIA
+    no_hardware_cursors = 1,
+  },
+  xwayland = {
+    force_zero_scaling = true,
+  },
+})
+
+-- Personal autostart apps
+hl.on("hyprland.start", function()
+  hl.exec_cmd("uwsm-app -- udiskie --automount --no-notify --no-tray")
+  hl.exec_cmd("uwsm-app -- clash-verge")
+end)
+
+-- Omarchy extra keybindings
+local fn = require("utils.functions")
+
+-- Workspaces 1..10 via physical keycodes (works on both US and Persian layouts)
+for i = 1, 10 do
+  local key = "code:" .. tostring(i + 9)
+  hl.bind("SUPER + " .. key, fn.wsaction("focus", "", i))
+  hl.bind("SUPER + SHIFT + " .. key, fn.wsaction("move", "", i))
+  hl.bind("SUPER + SHIFT + ALT + " .. key, fn.wsaction("move_silent", "", i))
+  hl.bind("CTRL + SUPER + " .. key, fn.wsaction("focus", "group", i))
+  hl.bind("CTRL + SUPER + ALT + " .. key, fn.wsaction("move", "group", i))
+end
+
+-- Previous workspace
+hl.bind("SUPER + CTRL + Tab", hl.dsp.focus({ workspace = "previous" }))
+
+-- Window layout extras (Omarchy)
+hl.bind("SUPER + J", hl.dsp.layout("togglesplit"))
+hl.bind("SUPER + P", hl.dsp.window.pseudo())
+hl.bind("SUPER + CTRL + F", hl.dsp.window.fullscreen_state({ internal = 0, client = 2, action = "toggle" }))
+
+-- Window groups & monitor navigation (Omarchy)
+hl.bind("SUPER + ALT + Left", hl.dsp.window.move({ into_group = "l" }))
+hl.bind("SUPER + ALT + Right", hl.dsp.window.move({ into_group = "r" }))
+hl.bind("SUPER + ALT + Up", hl.dsp.window.move({ into_group = "u" }))
+hl.bind("SUPER + ALT + Down", hl.dsp.window.move({ into_group = "d" }))
+
+hl.bind("SUPER + SHIFT + ALT + Left", hl.dsp.workspace.move({ monitor = "l" }))
+hl.bind("SUPER + SHIFT + ALT + Right", hl.dsp.workspace.move({ monitor = "r" }))
+hl.bind("SUPER + SHIFT + ALT + Up", hl.dsp.workspace.move({ monitor = "u" }))
+hl.bind("SUPER + SHIFT + ALT + Down", hl.dsp.workspace.move({ monitor = "d" }))
+
+hl.bind("CTRL + ALT + Tab", hl.dsp.focus({ monitor = "+1" }))
+hl.bind("CTRL + ALT + SHIFT + Tab", hl.dsp.focus({ monitor = "-1" }))
+
+-- Caelestia panels mapped to Omarchy shortcuts
+hl.bind("SUPER + D", hl.dsp.global("caelestia:dashboard"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.global("caelestia:utilities"))
+
+-- Native Caelestia Launcher in keybinds mode
+hl.bind("SUPER + K", hl.dsp.global("caelestia:keybinds"))
+hl.bind("SUPER + slash", hl.dsp.global("caelestia:keybinds"))
+
+-- Reliable ZWNJ (نیم‌فاصله) in Electron/Wayland apps on Persian layout
+hl.bind("CTRL + SHIFT + code:11", hl.dsp.exec_cmd("/home/soury/.local/bin/persian-zwnj"))

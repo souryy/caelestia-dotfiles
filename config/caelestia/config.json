@@ -1,0 +1,26 @@
+{
+    "apps": {
+        "audioSettings": [
+            "pavucontrol"
+        ],
+        "browser": [
+            "chromium"
+        ],
+        "editor": [
+            "caelestia",
+            "app",
+            "-e",
+            "terminal",
+            "micro"
+        ],
+        "fileExplorer": [
+            "nautilus"
+        ],
+        "shell": [
+            "fish"
+        ],
+        "terminal": [
+            "kitty"
+        ]
+    }
+}

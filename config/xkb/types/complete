@@ -1,0 +1,25 @@
+default xkb_types "complete" {
+    include "basic"
+    include "pc"
+    include "iso9995"
+    include "extra"
+    include "level5"
+    include "numpad"
+    include "mousekeys"
+
+    type "PERSIAN_CTRL_SHIFT" {
+        modifiers = Shift + Control + LevelThree;
+        map[None] = Level1;
+        map[Shift] = Level2;
+        map[LevelThree] = Level3;
+        map[LevelThree+Shift] = Level4;
+        map[Control] = Level1;
+        preserve[Control] = Control;
+        map[Control+Shift] = Level5;
+        level_name[Level1] = "Base";
+        level_name[Level2] = "Shift";
+        level_name[Level3] = "AltGr";
+        level_name[Level4] = "AltGr+Shift";
+        level_name[Level5] = "Ctrl+Shift";
+    };
+};

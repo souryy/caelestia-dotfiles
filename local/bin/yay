@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -z "${YAY_NO_PROXY:-}" ]]; then
+    _proxy="${YAY_PROXY:-socks5h://127.0.0.1:7897}"
+    export ALL_PROXY="$_proxy"
+    export all_proxy="$_proxy"
+    export HTTP_PROXY="$_proxy"
+    export http_proxy="$_proxy"
+    export HTTPS_PROXY="$_proxy"
+    export https_proxy="$_proxy"
+    export NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,::1}"
+    export no_proxy="${no_proxy:-localhost,127.0.0.1,::1}"
+fi
+
+exec /usr/bin/yay "$@"

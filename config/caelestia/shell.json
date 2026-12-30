@@ -1,0 +1,53 @@
+{
+    "appearance": {
+        "transparency": {
+            "enabled": true
+        }
+    },
+    "bar": {
+        "activeWindow": {
+            "compact": true,
+            "inverted": false,
+            "showOnHover": true
+        },
+        "clock": {
+            "showIcon": false
+        },
+        "persistent": true,
+        "popouts": {
+            "activeWindow": true,
+            "tray": true
+        },
+        "showOnHover": true,
+        "tray": {
+            "background": true,
+            "compact": false,
+            "recolour": true
+        },
+        "workspaces": {
+            "occupiedBg": false,
+            "shown": 5
+        }
+    },
+    "dashboard": {
+        "showClockSeconds": true
+    },
+    "launcher": {
+        "useFuzzy": {
+            "apps": false,
+            "schemes": false
+        }
+    },
+    "osd": {
+        "enableMicrophone": false
+    },
+    "services": {
+        "clockFormat": "TwentyFourHour",
+        "gpuType": "Nvidia"
+    },
+    "utilities": {
+        "toasts": {
+            "kbLayoutChanged": false
+        }
+    }
+}

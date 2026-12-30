@@ -1,0 +1,14 @@
+[Unit]
+Description=Keep NVIDIA GTX 1650 Ti above P8 idle floor for smooth Wayland animations
+After=nvidia-persistenced.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/nvidia-smi -lgc 900,2100
+ExecStart=/usr/bin/nvidia-smi -lmc 810,6001
+ExecStop=/usr/bin/nvidia-smi -rgc
+ExecStop=/usr/bin/nvidia-smi -rmc
+
+[Install]
+WantedBy=multi-user.target

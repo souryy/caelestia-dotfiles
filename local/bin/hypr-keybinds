@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+VARS_FILES = [
+    os.path.join(HOME, ".config/hypr/variables.lua"),
+    os.path.join(HOME, ".config/caelestia/hypr-vars.lua"),
+]
+QS_CONFIG = os.path.join(HOME, ".config/caelestia/keybinds")
+
+# Category -> (Material Symbol icon, filter chip group)
+CAT_META = {
+    "Shell": ("auto_awesome", "Shell"),
+    "Apps": ("apps", "Apps"),
+    "Window": ("web_asset", "Window"),
+    "Resize": ("open_in_full", "Window"),
+    "Groups": ("tab_group", "Groups"),
+    "Workspace": ("grid_view", "Workspace"),
+    "Special": ("layers", "Workspace"),
+    "Monitor": ("monitor", "Workspace"),
+    "Capture": ("photo_camera", "Capture"),
+    "Clipboard": ("content_paste", "Capture"),
+    "Media": ("music_note", "Capture"),
+    "Input": ("keyboard", "Input"),
+}
+
+# Variable key -> (category, description)
+VAR_LABELS = {
+    "kbLauncher": ("Shell", "App launcher"),
+    "kbShowSidebar": ("Shell", "Toggle sidebar"),
+    "kbShowPanels": ("Shell", "Show all shell panels"),
+    "kbClearNotifs": ("Shell", "Clear notifications"),
+    "kbSession": ("Shell", "Session / power menu"),
+    "kbLock": ("Shell", "Lock screen"),
+    "kbRestoreLock": ("Shell", "Restore lock screen"),
+    "kbSleep": ("Shell", "Sleep / suspend"),
+    "kbTerminal": ("Apps", "Terminal (kitty)"),
+    "kbBrowser": ("Apps", "Browser (chromium)"),
+    "kbEditor": ("Apps", "Editor"),
+    "kbFileExplorer": ("Apps", "File manager (nautilus)"),
+    "kbAudioSettings": ("Apps", "Audio settings (pavucontrol)"),
+    "kbCloseWindow": ("Window", "Close active window"),
+    "kbToggleWindowFloating": ("Window", "Toggle floating"),
+    "kbWindowFullscreen": ("Window", "Fullscreen"),
+    "kbWindowBorderedFullscreen": ("Window", "Maximized"),
+    "kbPinWindow": ("Window", "Pin window"),
+    "kbWindowDecreaseWidth": ("Resize", "Shrink window width"),
+    "kbWindowIncreaseWidth": ("Resize", "Expand window width"),
+    "kbWindowDecreaseHeight": ("Resize", "Shrink window height"),
+    "kbWindowIncreaseHeight": ("Resize", "Expand window height"),
+    "kbCenterWindow": ("Window", "Center window"),
+    "kbNormalizeWindow": ("Window", "Resize 55x70% & center"),
+    "kbWindowPip": ("Window", "Picture-in-picture"),
+    "kbWindowCycleNext": ("Window", "Cycle next window"),
+    "kbWindowCyclePrev": ("Window", "Cycle previous window"),
+    "kbToggleGroup": ("Groups", "Toggle window group"),
+    "kbUngroup": ("Groups", "Move window out of group"),
+    "kbGroupLockActive": ("Groups", "Lock active group"),
+    "kbWindowGroupCycleNext": ("Groups", "Next window in group"),
+    "kbWindowGroupCyclePrev": ("Groups", "Previous window in group"),
+    "kbNextWs": ("Workspace", "Next workspace"),
+    "kbPrevWs": ("Workspace", "Previous workspace"),
+    "kbNextWsGroup": ("Workspace", "Next workspace group"),
+    "kbPrevWsGroup": ("Workspace", "Previous workspace group"),
+    "kbSpecialWs": ("Special", "Toggle scratchpad"),
+    "kbMoveWinToWsSpecial": ("Special", "Move window to scratchpad"),
+    "kbMoveWinFromWsSpecial": ("Special", "Move window from scratchpad"),
+    "kbSystemMonitorWs": ("Special", "System monitor workspace"),
+    "kbMusicWs": ("Special", "Music workspace"),
+    "kbCommunicationWs": ("Special", "Communication workspace"),
+    "kbTodoWs": ("Special", "Todo workspace"),
+    "kbScreenshot": ("Capture", "Full screenshot"),
+    "kbScreenshotRegion": ("Capture", "Region screenshot"),
+    "kbRecord": ("Capture", "Record screen toggle"),
+    "kbRecordSound": ("Capture", "Record screen with sound"),
+    "kbRecordRegion": ("Capture", "Record region"),
+    "kbColorPicker": ("Capture", "Color picker"),
+    "kbClipboard": ("Clipboard", "Clipboard history"),
+    "kbClipboardDel": ("Clipboard", "Delete clipboard item"),
+    "kbClipboardPasteLatest": ("Clipboard", "Paste latest clipboard"),
+    "kbEmoji": ("Clipboard", "Emoji picker"),
+    "kbMediaToggle": ("Media", "Play / pause"),
+    "kbMediaNext": ("Media", "Next track"),
+    "kbMediaPrev": ("Media", "Previous track"),
+    "kbMediaStop": ("Media", "Stop playback"),
+    "kbVolumeMute": ("Media", "Toggle mute"),
+}
+
+# Static bindings from hyprland/keybinds.lua & hypr-user.lua
+EXTRA_BINDS = [
+    ("Shell", "Super + K / Super + /", "Keybinds cheatsheet"),
+    ("Shell", "Super + D", "Toggle dashboard"),
+    ("Shell", "Super + Shift + C", "Toggle utilities / quick settings"),
+    ("Shell", "Ctrl + Super + Alt + R", "Restart Caelestia shell"),
+    ("Shell", "Ctrl + Super + Shift + R", "Stop Caelestia shell"),
+    ("Workspace", "Super + 1..0", "Switch to workspace 1..10 (EN/FA)"),
+    ("Workspace", "Super + Shift + 1..0", "Move window to workspace 1..10"),
+    ("Workspace", "Super + Shift + Alt + 1..0", "Move window silently to ws 1..10"),
+    ("Workspace", "Super + Ctrl + Tab", "Previous visited workspace"),
+    ("Workspace", "Ctrl + Super + 1..0", "Switch to workspace group 1..10"),
+    ("Window", "Super + Arrows", "Focus window in direction"),
+    ("Window", "Super + Shift + Arrows", "Move window in direction"),
+    ("Window", "Super + J", "Toggle split layout"),
+    ("Window", "Super + P", "Toggle pseudo mode"),
+    ("Window", "Super + Ctrl + F", "Fake fullscreen toggle"),
+    ("Window", "Super + LMB", "Drag window"),
+    ("Window", "Super + RMB", "Resize window"),
+    ("Groups", "Super + Alt + Arrows", "Move window into group"),
+    ("Monitor", "Super + Shift + Alt + Arrows", "Move workspace to monitor"),
+    ("Monitor", "Ctrl + Alt + Tab", "Focus next monitor"),
+    ("Monitor", "Ctrl + Alt + Shift + Tab", "Focus previous monitor"),
+    ("Input", "Alt + Shift", "Switch EN / Persian layout"),
+    ("Input", "Ctrl + Shift + 2 / Shift + Space", "Insert ZWNJ (نیم‌فاصله) in Persian"),
+    ("Input", "Right Alt + 0..9", "Persian digits in Persian layout"),
+]
+
+KEY_REPLACEMENTS = {
+    "SUPER": "Super",
+    "CTRL": "Ctrl",
+    "SHIFT": "Shift",
+    "ALT": "Alt",
+    "TAB": "Tab",
+    "Return": "Enter",
+    "code:20": "-",
+    "code:21": "=",
+    "mouse_down": "ScrollDown",
+    "mouse_up": "ScrollUp",
+    "Page_Down": "PgDn",
+    "Page_Up": "PgUp",
+    "Backslash": "\\",
+    "slash": "/",
+    "Period": ".",
+    "Comma": ",",
+    "Minus": "-",
+    "Equal": "=",
+}
+
+ORDER = [
+    "Shell", "Apps", "Window", "Resize", "Groups",
+    "Workspace", "Special", "Monitor", "Capture",
+    "Clipboard", "Media", "Input",
+]
+
+
+def parse_lua_vars(path):
+    values = {}
+    if not os.path.isfile(path):
+        return values
+    with open(path, "r", encoding="utf-8") as f:
+        text = f.read()
+
+    cleaned = "\n".join(re.sub(r"--.*$", "", line) for line in text.splitlines())
+
+    for m in re.finditer(r'\b(kb\w+)\s*=\s*"([^"]*)"', cleaned):
+        values[m.group(1)] = [m.group(2)] if m.group(2).strip() else []
+
+    for m in re.finditer(r"\b(kb\w+)\s*=\s*\{([^}]*)\}", cleaned):
+        items = re.findall(r'"([^"]*)"', m.group(2))
+        values[m.group(1)] = [it for it in items if it.strip()]
+
+    return values
+
+
+def fmt_key(combo):
+    parts = [p.strip() for p in combo.split("+")]
+    return " + ".join(KEY_REPLACEMENTS.get(p, p) for p in parts)
+
+
+def split_combos(pretty):
+    combos = []
+    for alt in pretty.split(" / "):
+        keys = [k.strip() for k in alt.split("+") if k.strip()]
+        if keys:
+            combos.append(keys)
+    return combos
+
+
+def build_rows():
+    cfg = {}
+    for p in VARS_FILES:
+        cfg.update(parse_lua_vars(p))
+
+    rows = []
+    seen = set()
+
+    for var, (cat, desc) in VAR_LABELS.items():
+        combos = cfg.get(var, [])
+        if not combos:
+            continue
+        pretty = " / ".join(fmt_key(c) for c in combos)
+        rows.append((cat, pretty, desc))
+        seen.add((cat, pretty, desc))
+
+    for item in EXTRA_BINDS:
+        if item not in seen:
+            rows.append(item)
+
+    rows.sort(key=lambda r: (ORDER.index(r[0]) if r[0] in ORDER else 99, r[2].lower()))
+    return rows
+
+
+def build_json():
+    out = []
+    for cat, pretty, desc in build_rows():
+        icon, group = CAT_META.get(cat, ("keyboard", cat))
+        out.append({
+            "cat": cat,
+            "group": group,
+            "icon": icon,
+            "desc": desc,
+            "pretty": pretty,
+            "combos": split_combos(pretty),
+        })
+    return out
+
+
+def toggle_drawer():
+    res = subprocess.run(
+        ["qs", "-p", QS_CONFIG, "ipc", "call", "keybinds", "toggle"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    if res.returncode == 0:
+        return 0
+
+    env = os.environ.copy()
+    env["QT_QPA_PLATFORMTHEME"] = "qtengine"
+    subprocess.Popen(
+        ["qs", "-p", QS_CONFIG, "-d"],
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    for _ in range(15):
+        time.sleep(0.1)
+        res = subprocess.run(
+            ["qs", "-p", QS_CONFIG, "ipc", "call", "keybinds", "open"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if res.returncode == 0:
+            return 0
+    return 1
+
+
+def main():
+    if "--json" in sys.argv:
+        print(json.dumps(build_json(), ensure_ascii=False))
+        return 0
+
+    if "--print" in sys.argv:
+        lines = [f"{pretty:<34}  {desc:<34}  [{cat}]" for cat, pretty, desc in build_rows()]
+        print("\n".join(lines))
+        return 0
+
+    return toggle_drawer()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
