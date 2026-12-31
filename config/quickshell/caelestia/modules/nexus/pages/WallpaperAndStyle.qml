@@ -186,13 +186,13 @@ PageBase {
             onToggled: ThemeSyncConfig.setOpt("chromium", checked)
         }
 
-        // Collapsible Advanced settings (sliders + reset)
+        // Collapsible Advanced settings (sliders, shaders + reset)
         RowButton {
             first: true
             last: !root.advancedExpanded
             icon: "tune"
             text: Tr.tr("Advanced settings")
-            subtext: Tr.tr("Opacity and blur sliders")
+            subtext: Tr.tr("Opacity, blur, and panel shaders")
             trailingIcon: root.advancedExpanded ? "expand_less" : "expand_more"
             onClicked: root.advancedExpanded = !root.advancedExpanded
         }
@@ -261,15 +261,105 @@ PageBase {
                 onMoved: v => WindowOpacity.setBlurPasses(1 + Math.round(v * 4))
             }
 
+            // Panel shader preset selector (bevel / accent rim / frosted grain / off)
+            ConnectedRect {
+                Layout.fillWidth: true
+                implicitHeight: shaderCol.implicitHeight + Tokens.padding.large * 2
+
+                ColumnLayout {
+                    id: shaderCol
+
+                    anchors.fill: parent
+                    anchors.margins: Tokens.padding.large
+                    spacing: Tokens.spacing.small
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Tokens.spacing.small
+
+                        MaterialIcon {
+                            text: "auto_fix_high"
+                            color: Colours.palette.onSurfaceVariant
+                            fontStyle: Tokens.font.icon.medium
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+
+                            StyledText {
+                                text: Tr.tr("Panel shader effect")
+                                font: Tokens.font.body.small
+                            }
+
+                            StyledText {
+                                text: Tr.tr("Custom GLSL effect on bar & drawer edges")
+                                color: Colours.palette.outline
+                                font: Tokens.font.label.small
+                            }
+                        }
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 3
+                        columnSpacing: Tokens.spacing.extraSmall
+                        rowSpacing: Tokens.spacing.extraSmall
+
+                        Repeater {
+                            model: [
+                                { id: "", label: Tr.tr("Off") },
+                                { id: "bevel.frag.qsb", label: Tr.tr("Glass Bevel") },
+                                { id: "liquid-glass.frag.qsb", label: Tr.tr("Liquid Glass") },
+                                { id: "rim.frag.qsb", label: Tr.tr("Accent Rim") },
+                                { id: "grain.frag.qsb", label: Tr.tr("Frosted Grain") }
+                            ]
+
+                            delegate: TextButton {
+                                required property var modelData
+
+                                Layout.fillWidth: true
+                                text: modelData.label
+                                type: ShaderEffectsConfig.panelShader === modelData.id ? TextButton.Filled : TextButton.Tonal
+                                verticalPadding: Tokens.padding.extraSmall
+                                horizontalPadding: Tokens.padding.small
+                                onClicked: ShaderEffectsConfig.setPanelShader(modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+
+            SliderRow {
+                wheelEnabled: false
+                icon: "contrast"
+                label: Tr.tr("Shader intensity")
+                valueLabel: `${Math.round(ShaderEffectsConfig.panelIntensity * 100)}%`
+                value: (ShaderEffectsConfig.panelIntensity - 0.1) / 1.4
+                enabled: ShaderEffectsConfig.panelShader !== ""
+                onMoved: v => ShaderEffectsConfig.setPanelIntensity(0.1 + 1.4 * v)
+            }
+
+            SliderRow {
+                wheelEnabled: false
+                icon: "line_weight"
+                label: Tr.tr("Shader edge width")
+                valueLabel: `${ShaderEffectsConfig.panelEdgeWidth.toFixed(1)} px`
+                value: (ShaderEffectsConfig.panelEdgeWidth - 1.0) / 7.0
+                enabled: ShaderEffectsConfig.panelShader !== ""
+                onMoved: v => ShaderEffectsConfig.setPanelEdgeWidth(1.0 + 7.0 * v)
+            }
+
             RowButton {
                 last: true
                 icon: "restart_alt"
                 text: Tr.tr("Reset to defaults")
-                subtext: Tr.tr("Restore default opacity and blur values")
+                subtext: Tr.tr("Restore default opacity, blur, and shader values")
                 onClicked: {
                     GlobalConfig.appearance.transparency.base = 0.85;
                     GlobalConfig.appearance.transparency.layers = 0.4;
                     WindowOpacity.resetDefaults();
+                    ShaderEffectsConfig.resetDefaults();
                 }
             }
         }

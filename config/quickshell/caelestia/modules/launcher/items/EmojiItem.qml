@@ -36,12 +36,14 @@ Item {
         anchors.bottomMargin: Tokens.padding.small
         spacing: Tokens.spacing.medium
 
-        StyledText {
+        Text {
             Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: 34
+            Layout.preferredWidth: 44
             horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
             text: root.modelData?.emoji ?? ""
-            font.pixelSize: 24
+            font.family: "Apple Color Emoji"
+            font.pixelSize: 32
         }
 
         ColumnLayout {

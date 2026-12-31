@@ -21,6 +21,22 @@ Singleton {
 
     readonly property int unpinnedCount: all.length - pinnedCount
 
+    readonly property int imageCount: {
+        let n = 0;
+        for (let i = 0; i < all.length; i++)
+            if (all[i].isImage && !all[i].pinned)
+                n++;
+        return n;
+    }
+
+    readonly property int textCount: {
+        let n = 0;
+        for (let i = 0; i < all.length; i++)
+            if (!all[i].isImage && !all[i].pinned)
+                n++;
+        return n;
+    }
+
     function _runListCmd(args: list<string>): void {
         if (listProc.running)
             listProc.running = false;
@@ -46,10 +62,42 @@ Singleton {
         return out;
     }
 
+    function queryImages(search: string): var {
+        const q = (search ?? "").trim().toLowerCase();
+        const out = [];
+        for (let i = 0; i < all.length; i++) {
+            const it = all[i];
+            if (!it.isImage)
+                continue;
+            if (q.length === 0 || `${it.preview ?? ""} ${it.subtext ?? ""}`.toLowerCase().includes(q))
+                out.push(it);
+        }
+        return out;
+    }
+
+    function queryTexts(search: string): var {
+        const q = (search ?? "").trim().toLowerCase();
+        const out = [];
+        for (let i = 0; i < all.length; i++) {
+            const it = all[i];
+            if (it.isImage)
+                continue;
+            if (q.length === 0 || `${it.preview ?? ""} ${it.subtext ?? ""}`.toLowerCase().includes(q))
+                out.push(it);
+        }
+        return out;
+    }
+
     function copy(item: var): void {
         if (!item)
             return;
         Quickshell.execDetached([helper, "copy", item.pinId ?? "", item.rawB64 ?? ""]);
+    }
+
+    function paste(item: var): void {
+        if (!item)
+            return;
+        Quickshell.execDetached([helper, "paste", item.pinId ?? "", item.rawB64 ?? ""]);
     }
 
     function togglePin(item: var): void {
@@ -65,6 +113,14 @@ Singleton {
         if (!item)
             return;
         _runListCmd(["delete", item.pinId ?? "", item.rawB64 ?? ""]);
+    }
+
+    function clearImages(): void {
+        _runListCmd(["clear-images"]);
+    }
+
+    function clearTexts(): void {
+        _runListCmd(["clear-texts"]);
     }
 
     function clearUnpinned(): void {

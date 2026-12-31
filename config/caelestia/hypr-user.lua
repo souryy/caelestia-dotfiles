@@ -45,6 +45,8 @@ hl.config({
 hl.on("hyprland.start", function()
   hl.exec_cmd("uwsm-app -- udiskie --automount --no-notify --no-tray")
   hl.exec_cmd("uwsm-app -- clash-verge")
+  -- Replace plain text cliphist watcher with password-manager-aware wrapper
+  hl.exec_cmd("sh -c 'sleep 1; pkill -f \"[w]l-paste --type text --watch cliphist store\" 2>/dev/null; exec wl-paste --type text --watch /home/soury/.local/bin/cliphist-store-safe'")
 end)
 
 -- Omarchy extra keybindings

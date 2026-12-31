@@ -1,0 +1,11 @@
+{
+  "panels": {
+    "shader": "grain.frag.qsb",
+    "intensity": 0.41,
+    "edgeWidth": 2.2
+  },
+  "background": {
+    "shader": "",
+    "parameters": []
+  }
+}

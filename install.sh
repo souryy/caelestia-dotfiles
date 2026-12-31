@@ -76,7 +76,7 @@ fi
 
 # 3. Local scripts (~/.local/bin)
 mkdir -p "$HOME/.local/bin"
-for bin in hypr-keybinds screenshot-capture caelestia-theme-sync caelestia-clipboard yay; do
+for bin in hypr-keybinds screenshot-capture caelestia-theme-sync caelestia-clipboard cliphist-store-safe yay; do
     if [[ -f "$REPO_DIR/local/bin/$bin" ]]; then
         chmod +x "$REPO_DIR/local/bin/$bin"
         link_file "$REPO_DIR/local/bin/$bin" "$HOME/.local/bin/$bin"

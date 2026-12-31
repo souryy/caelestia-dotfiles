@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Caelestia.State
 
 Singleton {
     id: root
@@ -23,7 +24,7 @@ Singleton {
     property int gpuTempC: 0
 
     readonly property bool anyVisible: enabled && (showCpu || showCpuTemp || showRam || showGpu || showGpuTemp || showStorage || showNetwork)
-    readonly property bool needNvidiaPoll: enabled && (showGpu || showGpuTemp)
+    readonly property bool needNvidiaPoll: enabled && !RuntimeState.gameMode && (showGpu || showGpuTemp)
 
     function setOpt(key: string, val: bool): void {
         if (root[key] === val)

@@ -65,14 +65,9 @@ Item {
             name: "clipboard"
 
             PropertyChanges {
-                root.implicitWidth: root.Tokens.sizes.launcher.itemWidth
+                root.implicitWidth: Math.round(root.Tokens.sizes.launcher.itemWidth * 1.48)
                 root.implicitHeight: Math.min(root.maxHeight, Math.max(clipboardList.implicitHeight, empty.implicitHeight))
                 clipboardList.active: true
-            }
-
-            AnchorChanges {
-                anchors.left: root.parent.left
-                anchors.right: root.parent.right
             }
         },
         State {

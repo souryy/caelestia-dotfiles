@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Caelestia.Config
+import Caelestia.State
 import qs.services
 
 Scope {
@@ -11,7 +12,7 @@ Scope {
 
     function reloadHyprRules(): void {
         const rule = `eval hl.layer_rule({ match = { namespace = "caelestia-drawers" }, %1 = %2 })`;
-        const blur = Tokens.transparency.enabled && Tokens.transparency.blurEnabled;
+        const blur = !RuntimeState.gameMode && Tokens.transparency.enabled && Tokens.transparency.blurEnabled;
         Hypr.extras.batchMessage([rule.arg("blur").arg(blur), rule.arg("ignore_alpha").arg(Math.max(0.05, Tokens.transparency.base - 0.15))]);
     }
 
@@ -25,6 +26,14 @@ Scope {
     }
 
     Component.onCompleted: root.requestReloadHyprRules()
+
+    Connections {
+        function onGameModeChanged(): void {
+            root.requestReloadHyprRules();
+        }
+
+        target: RuntimeState
+    }
 
     Connections {
         function onConfigReloaded(): void {

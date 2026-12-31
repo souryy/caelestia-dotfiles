@@ -73,9 +73,9 @@ Item {
             }
             if (Clipboard.active) {
                 const clipItem = list.currentList?.currentItem;
-                if (clipItem?.modelData)
-                    Clipboard.copy(clipItem.modelData);
                 root.screenState.launcher = false;
+                if (clipItem?.modelData)
+                    Clipboard.paste(clipItem.modelData);
                 return;
             }
             const currentItem = list.currentList?.currentItem;
@@ -97,6 +97,18 @@ Item {
 
         Keys.onUpPressed: list.currentList?.decrementCurrentIndex()
         Keys.onDownPressed: list.currentList?.incrementCurrentIndex()
+        Keys.onLeftPressed: event => {
+            if (Clipboard.active && (search.text.length === 0 || (event.modifiers & Qt.AltModifier))) {
+                list.currentList?.switchPane("left");
+                event.accepted = true;
+            }
+        }
+        Keys.onRightPressed: event => {
+            if (Clipboard.active && (search.text.length === 0 || (event.modifiers & Qt.AltModifier))) {
+                list.currentList?.switchPane("right");
+                event.accepted = true;
+            }
+        }
 
         Keys.onEscapePressed: root.screenState.launcher = false
 

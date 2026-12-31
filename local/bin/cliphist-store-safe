@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Ignore sensitive entries copied from password managers (KeePassXC, Bitwarden, etc.)
+if [[ "${CLIPBOARD_STATE:-}" == "sensitive" ]]; then
+    exit 0
+fi
+
+if wl-paste --list-types 2>/dev/null | grep -qiE "x-kde-passwordManagerHint|password"; then
+    exit 0
+fi
+
+exec cliphist store

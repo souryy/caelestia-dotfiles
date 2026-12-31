@@ -6,6 +6,7 @@ import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Scheme
 import Caelestia.Services
+import Caelestia.State
 import qs.components
 import qs.modules.dashboard.performance
 
@@ -124,7 +125,7 @@ Item {
                         Timer {
                             interval: 1500
                             repeat: true
-                            running: true
+                            running: !RuntimeState.gameMode
                             onTriggered: {
                                 if (!nvClockProc.running)
                                     nvClockProc.running = true;

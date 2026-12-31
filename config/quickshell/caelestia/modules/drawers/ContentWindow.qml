@@ -150,7 +150,7 @@ StyledWindow {
     Item {
         anchors.fill: parent
         opacity: root.surfaceColour.a
-        layer.enabled: true
+        layer.enabled: !RuntimeState.gameMode && root.shadowOpacity > 0
         layer.effect: MultiEffect {
             shadowEnabled: true
             blurMax: 15
@@ -159,6 +159,15 @@ StyledWindow {
 
         PanelBlobs {
             id: blobs
+
+            readonly property CustomEffect panelEffect: CustomEffect {
+                shader: ShaderEffectsConfig.panelShaderUrl
+                parameters: ShaderEffectsConfig.panelParameters
+            }
+
+            layer.enabled: !RuntimeState.gameMode && panelEffect.enabled
+            layer.smooth: true
+            layer.effect: panelEffect.effect
 
             anchors.fill: parent
             panels: panels

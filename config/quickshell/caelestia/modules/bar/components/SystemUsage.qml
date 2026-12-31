@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.Scheme
 import Caelestia.Services
+import Caelestia.State
 import qs.components
 import qs.services
 
@@ -40,28 +41,28 @@ StyledRect {
     radius: Tokens.rounding.full
 
     Loader {
-        active: SystemUsageConfig.enabled && (SystemUsageConfig.showCpu || SystemUsageConfig.showCpuTemp)
+        active: !RuntimeState.gameMode && SystemUsageConfig.enabled && (SystemUsageConfig.showCpu || SystemUsageConfig.showCpuTemp)
         sourceComponent: ServiceRef {
             service: Cpu
         }
     }
 
     Loader {
-        active: SystemUsageConfig.enabled && SystemUsageConfig.showRam
+        active: !RuntimeState.gameMode && SystemUsageConfig.enabled && SystemUsageConfig.showRam
         sourceComponent: ServiceRef {
             service: Memory
         }
     }
 
     Loader {
-        active: SystemUsageConfig.enabled && SystemUsageConfig.showStorage
+        active: !RuntimeState.gameMode && SystemUsageConfig.enabled && SystemUsageConfig.showStorage
         sourceComponent: ServiceRef {
             service: Storage
         }
     }
 
     Loader {
-        active: SystemUsageConfig.enabled && SystemUsageConfig.showNetwork
+        active: !RuntimeState.gameMode && SystemUsageConfig.enabled && SystemUsageConfig.showNetwork
         sourceComponent: ServiceRef {
             service: NetworkUsage
         }

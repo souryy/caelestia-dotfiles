@@ -6,29 +6,40 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 DATA_DIR = os.path.expanduser("~/.local/share/caelestia")
 PINS_FILE = os.path.join(DATA_DIR, "clipboard-pins.json")
 PIN_IMG_DIR = os.path.join(DATA_DIR, "clipboard-pinned-images")
+ACTIVE_FILE = os.path.join(DATA_DIR, "clipboard-active.json")
+THUMB_DIR = "/tmp/caelestia-clip-thumbs"
+MAX_IMAGES = 20
+MAX_TEXTS = 50
 
 IMG_RE = re.compile(r"^\[\[\s*binary data\s+([^\]]+)\]\]$")
+DIM_RE = re.compile(r"(\d+)x(\d+)")
+TERMINAL_CLASSES = {
+    "foot", "footclient", "kitty", "alacritty",
+    "org.wezfurlong.wezterm", "com.mitchellh.ghostty",
+    "konsole", "gnome-terminal", "xterm", "urxvt", "st",
+}
 
 
-def load_pins():
+def load_json(path, default):
     try:
-        with open(PINS_FILE, "r", encoding="utf-8") as f:
+        with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-            return data if isinstance(data, list) else []
+            return data if isinstance(data, type(default)) else default
     except (OSError, json.JSONDecodeError):
-        return []
+        return default
 
 
-def save_pins(pins):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    tmp = PINS_FILE + ".tmp"
+def save_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(pins, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, PINS_FILE)
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
 
 
 def b64_decode(s):
@@ -41,6 +52,51 @@ def b64_encode(s):
     return base64.b64encode(s.encode("utf-8")).decode("ascii")
 
 
+def detect_img_ext(data):
+    if data.startswith(b"\x89PNG"):
+        return ".png"
+    if data.startswith(b"\xff\xd8"):
+        return ".jpg"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return ".webp"
+    if data.startswith(b"GIF8"):
+        return ".gif"
+    return ".png"
+
+
+def ensure_thumb(cid, raw_line):
+    os.makedirs(THUMB_DIR, exist_ok=True)
+    for ext in (".png", ".jpg", ".webp", ".gif"):
+        existing = os.path.join(THUMB_DIR, f"{cid}{ext}")
+        if os.path.exists(existing) and os.path.getsize(existing) > 0:
+            return "file://" + existing
+    dec = subprocess.run(["cliphist", "decode"], input=raw_line.encode("utf-8"), capture_output=True)
+    if dec.returncode == 0 and dec.stdout:
+        ext = detect_img_ext(dec.stdout)
+        thumb_path = os.path.join(THUMB_DIR, f"{cid}{ext}")
+        tmp = thumb_path + ".tmp"
+        with open(tmp, "wb") as f:
+            f.write(dec.stdout)
+        os.replace(tmp, thumb_path)
+        return "file://" + thumb_path
+    return ""
+
+
+def prune_thumbs(valid_ids):
+    if not os.path.isdir(THUMB_DIR):
+        return
+    try:
+        for fn in os.listdir(THUMB_DIR):
+            cid = fn.rsplit(".", 1)[0]
+            if cid not in valid_ids:
+                try:
+                    os.remove(os.path.join(THUMB_DIR, fn))
+                except OSError:
+                    pass
+    except OSError:
+        pass
+
+
 def parse_cliphist_line(line):
     parts = line.split("\t", 1)
     if len(parts) != 2:
@@ -48,8 +104,14 @@ def parse_cliphist_line(line):
     cid, preview = parts[0].strip(), parts[1].strip()
     m = IMG_RE.match(preview)
     is_img = bool(m)
+    img_w = 0
+    img_h = 0
     if is_img:
-        display = f"Image · {m.group(1).strip()}"
+        display = m.group(1).strip()
+        dm = DIM_RE.search(display)
+        if dm:
+            img_w = int(dm.group(1))
+            img_h = int(dm.group(2))
         sub = "Image"
     else:
         display = " ".join(preview.split())
@@ -58,16 +120,61 @@ def parse_cliphist_line(line):
         "id": cid,
         "rawLine": line,
         "rawB64": b64_encode(line),
-        "preview": display[:220],
+        "preview": display[:480],
         "subtext": sub,
         "isImage": is_img,
+        "imgWidth": img_w,
+        "imgHeight": img_h,
+        "thumbPath": "",
         "pinned": False,
+        "active": False,
         "pinId": "",
     }
 
 
 def list_items():
-    pins = load_pins()
+    pins = load_json(PINS_FILE, [])
+    active_state = load_json(ACTIVE_FILE, {})
+    active_pin = active_state.get("pinId", "")
+    active_cid = active_state.get("clipId", "")
+
+    proc = subprocess.run(["cliphist", "list"], capture_output=True, text=True)
+    raw_lines = [ln for ln in proc.stdout.splitlines() if ln.strip()] if proc.returncode == 0 else []
+
+    # Prune cliphist history independently: max 20 images, max 50 text items
+    kept_lines = []
+    overflow_lines = []
+    seen_img = 0
+    seen_txt = 0
+    for ln in raw_lines:
+        parts = ln.split("\t", 1)
+        if len(parts) != 2:
+            continue
+        is_img_ln = bool(IMG_RE.match(parts[1].strip()))
+        if is_img_ln:
+            if seen_img < MAX_IMAGES:
+                seen_img += 1
+                kept_lines.append(ln)
+            else:
+                overflow_lines.append(ln)
+        else:
+            if seen_txt < MAX_TEXTS:
+                seen_txt += 1
+                kept_lines.append(ln)
+            else:
+                overflow_lines.append(ln)
+
+    for old_line in overflow_lines:
+        subprocess.run(["cliphist", "delete"], input=(old_line + "\n").encode("utf-8"), capture_output=True)
+    raw_lines = kept_lines
+
+    # Top cliphist ID is the newest clipboard entry
+    top_cid = raw_lines[0].split("\t", 1)[0].strip() if raw_lines else ""
+    if top_cid and active_state.get("lastTopCid") and top_cid != active_state.get("lastTopCid"):
+        # User copied something new outside the picker -> newest entry is now active
+        active_pin = ""
+        active_cid = top_cid
+
     out = []
     pinned_previews = set()
     pinned_raw_ids = set()
@@ -77,36 +184,54 @@ def list_items():
         is_img = bool(p.get("isImage", False))
         preview = p.get("preview", "")
         raw_line = p.get("rawLine", "")
+        img_path = p.get("imagePath", "")
         if raw_line:
             cid = raw_line.split("\t", 1)[0].strip()
             pinned_raw_ids.add(cid)
         if not is_img and preview:
             pinned_previews.add(preview)
+        thumb = ("file://" + img_path) if (is_img and img_path and os.path.exists(img_path)) else ""
+        is_active = bool(active_pin and pid == active_pin)
+        sub = "Pinned · Image" if is_img else "Pinned"
+        if is_active:
+            sub += " · Active"
+        dm = DIM_RE.search(preview) if is_img else None
         out.append({
             "id": pid,
             "rawLine": raw_line,
             "rawB64": b64_encode(raw_line) if raw_line else "",
             "preview": preview,
-            "subtext": "Pinned · Image" if is_img else "Pinned",
+            "subtext": sub,
             "isImage": is_img,
+            "imgWidth": int(dm.group(1)) if dm else 0,
+            "imgHeight": int(dm.group(2)) if dm else 0,
+            "thumbPath": thumb,
             "pinned": True,
+            "active": is_active,
             "pinId": pid,
         })
 
-    proc = subprocess.run(["cliphist", "list"], capture_output=True, text=True)
-    if proc.returncode == 0:
-        for line in proc.stdout.splitlines():
-            if not line.strip():
-                continue
-            item = parse_cliphist_line(line)
-            if not item:
-                continue
-            if item["id"] in pinned_raw_ids:
-                continue
-            if not item["isImage"] and item["preview"] in pinned_previews:
-                continue
-            out.append(item)
+    valid_thumb_ids = set()
+    for line in raw_lines:
+        item = parse_cliphist_line(line)
+        if not item:
+            continue
+        if item["id"] in pinned_raw_ids:
+            continue
+        if not item["isImage"] and item["preview"] in pinned_previews:
+            continue
+        if item["isImage"]:
+            valid_thumb_ids.add(item["id"])
+            item["thumbPath"] = ensure_thumb(item["id"], line)
+        is_active = (not active_pin) and (
+            (active_cid and item["id"] == active_cid) or (not active_cid and item["id"] == top_cid)
+        )
+        item["active"] = bool(is_active)
+        if is_active:
+            item["subtext"] = f"{item['subtext']} · Active"
+        out.append(item)
 
+    prune_thumbs(valid_thumb_ids)
     return out
 
 
@@ -125,9 +250,11 @@ def wl_copy_bytes(data, mime=None):
     p.stdin.close()
 
 
-def cmd_copy(pin_id, raw_b64):
+def set_clipboard(pin_id, raw_b64):
+    copied = False
+    chosen_cid = ""
     if pin_id:
-        pins = load_pins()
+        pins = load_json(PINS_FILE, [])
         for p in pins:
             if p.get("pinId") == pin_id:
                 if p.get("isImage"):
@@ -135,15 +262,54 @@ def cmd_copy(pin_id, raw_b64):
                     if img_path and os.path.exists(img_path):
                         with open(img_path, "rb") as f:
                             wl_copy_bytes(f.read(), p.get("mime") or "image/png")
-                        return
+                        copied = True
+                        break
                 else:
                     wl_copy_bytes(p.get("content", "").encode("utf-8"))
-                    return
-    raw_line = b64_decode(raw_b64)
-    if raw_line:
-        dec = subprocess.run(["cliphist", "decode"], input=raw_line.encode("utf-8"), capture_output=True)
-        if dec.returncode == 0:
-            wl_copy_bytes(dec.stdout)
+                    copied = True
+                    break
+
+    if not copied:
+        raw_line = b64_decode(raw_b64)
+        if raw_line:
+            chosen_cid = raw_line.split("\t", 1)[0].strip()
+            dec = subprocess.run(["cliphist", "decode"], input=raw_line.encode("utf-8"), capture_output=True)
+            if dec.returncode == 0:
+                wl_copy_bytes(dec.stdout)
+                copied = True
+
+    if copied:
+        # Give wl-paste --watch cliphist store a moment to register if needed, then save active selection
+        proc = subprocess.run(["cliphist", "list"], capture_output=True, text=True)
+        top_cid = proc.stdout.splitlines()[0].split("\t", 1)[0].strip() if (proc.returncode == 0 and proc.stdout.strip()) else ""
+        save_json(ACTIVE_FILE, {
+            "pinId": pin_id if pin_id else "",
+            "clipId": top_cid or chosen_cid,
+            "lastTopCid": top_cid or chosen_cid,
+        })
+    return copied
+
+
+def trigger_paste():
+    # Wait briefly for launcher overlay to close and focus to return to the target window
+    time.sleep(0.12)
+    win_class = ""
+    win_addr = ""
+    try:
+        res = subprocess.run(["hyprctl", "activewindow", "-j"], capture_output=True, text=True, timeout=2)
+        if res.returncode == 0 and res.stdout.strip():
+            info = json.loads(res.stdout)
+            win_class = (info.get("class") or "").lower()
+            win_addr = info.get("address") or ""
+    except Exception:
+        pass
+
+    mods = "CTRL + SHIFT" if win_class in TERMINAL_CLASSES else "CTRL"
+    if win_addr:
+        lua = f'hl.dispatch(hl.dsp.send_shortcut({{ mods = "{mods}", key = "code:55", window = "address:{win_addr}" }}))'
+    else:
+        lua = f'hl.dispatch(hl.dsp.send_shortcut({{ mods = "{mods}", key = "code:55" }}))'
+    subprocess.run(["hyprctl", "eval", lua], capture_output=True, text=True, timeout=2)
 
 
 def cmd_pin(raw_b64):
@@ -158,7 +324,7 @@ def cmd_pin(raw_b64):
     if dec.returncode != 0:
         return
 
-    pins = load_pins()
+    pins = load_json(PINS_FILE, [])
     pin_id = hashlib.sha256(dec.stdout).hexdigest()[:16]
     if any(p.get("pinId") == pin_id for p in pins):
         return
@@ -171,28 +337,24 @@ def cmd_pin(raw_b64):
     }
     if item["isImage"]:
         os.makedirs(PIN_IMG_DIR, exist_ok=True)
-        img_path = os.path.join(PIN_IMG_DIR, f"{pin_id}.bin")
+        ext = detect_img_ext(dec.stdout)
+        img_path = os.path.join(PIN_IMG_DIR, f"{pin_id}{ext}")
         with open(img_path, "wb") as f:
             f.write(dec.stdout)
         entry["imagePath"] = img_path
-        mime = "image/png"
-        low = item["preview"].lower()
-        if "jpeg" in low or "jpg" in low:
-            mime = "image/jpeg"
-        elif "webp" in low:
-            mime = "image/webp"
-        entry["mime"] = mime
+        mime_map = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
+        entry["mime"] = mime_map.get(ext, "image/png")
     else:
         entry["content"] = dec.stdout.decode("utf-8", errors="replace")
 
     pins.insert(0, entry)
-    save_pins(pins)
+    save_json(PINS_FILE, pins)
 
 
 def cmd_unpin(pin_id):
     if not pin_id:
         return
-    pins = load_pins()
+    pins = load_json(PINS_FILE, [])
     kept = []
     for p in pins:
         if p.get("pinId") == pin_id:
@@ -204,7 +366,7 @@ def cmd_unpin(pin_id):
                     pass
         else:
             kept.append(p)
-    save_pins(kept)
+    save_json(PINS_FILE, kept)
 
 
 def cmd_delete(pin_id, raw_b64):
@@ -215,19 +377,39 @@ def cmd_delete(pin_id, raw_b64):
         subprocess.run(["cliphist", "delete"], input=(raw_line + "\n").encode("utf-8"), capture_output=True)
 
 
+def cmd_clear_images():
+    proc = subprocess.run(["cliphist", "list"], capture_output=True, text=True)
+    if proc.returncode == 0:
+        for line in proc.stdout.splitlines():
+            parts = line.split("\t", 1)
+            if len(parts) == 2 and IMG_RE.match(parts[1].strip()):
+                subprocess.run(["cliphist", "delete"], input=(line + "\n").encode("utf-8"), capture_output=True)
+    prune_thumbs(set())
+
+
+def cmd_clear_texts():
+    proc = subprocess.run(["cliphist", "list"], capture_output=True, text=True)
+    if proc.returncode == 0:
+        for line in proc.stdout.splitlines():
+            parts = line.split("\t", 1)
+            if len(parts) == 2 and not IMG_RE.match(parts[1].strip()):
+                subprocess.run(["cliphist", "delete"], input=(line + "\n").encode("utf-8"), capture_output=True)
+
+
 def cmd_clear_unpinned():
     subprocess.run(["cliphist", "wipe"], capture_output=True)
+    prune_thumbs(set())
 
 
 def cmd_clear_pins():
-    for p in load_pins():
+    for p in load_json(PINS_FILE, []):
         img_path = p.get("imagePath", "")
         if img_path and os.path.exists(img_path):
             try:
                 os.remove(img_path)
             except OSError:
                 pass
-    save_pins([])
+    save_json(PINS_FILE, [])
 
 
 def main():
@@ -235,7 +417,10 @@ def main():
     if action == "list":
         print(json.dumps(list_items(), ensure_ascii=False))
     elif action == "copy":
-        cmd_copy(sys.argv[2] if len(sys.argv) > 2 else "", sys.argv[3] if len(sys.argv) > 3 else "")
+        set_clipboard(sys.argv[2] if len(sys.argv) > 2 else "", sys.argv[3] if len(sys.argv) > 3 else "")
+    elif action == "paste":
+        if set_clipboard(sys.argv[2] if len(sys.argv) > 2 else "", sys.argv[3] if len(sys.argv) > 3 else ""):
+            trigger_paste()
     elif action == "pin":
         cmd_pin(sys.argv[2] if len(sys.argv) > 2 else "")
         print(json.dumps(list_items(), ensure_ascii=False))
@@ -244,6 +429,12 @@ def main():
         print(json.dumps(list_items(), ensure_ascii=False))
     elif action == "delete":
         cmd_delete(sys.argv[2] if len(sys.argv) > 2 else "", sys.argv[3] if len(sys.argv) > 3 else "")
+        print(json.dumps(list_items(), ensure_ascii=False))
+    elif action == "clear-images":
+        cmd_clear_images()
+        print(json.dumps(list_items(), ensure_ascii=False))
+    elif action == "clear-texts":
+        cmd_clear_texts()
         print(json.dumps(list_items(), ensure_ascii=False))
     elif action == "clear-unpinned":
         cmd_clear_unpinned()
