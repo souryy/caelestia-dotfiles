@@ -118,11 +118,14 @@ def atomic_write_bytes(path: Path, data: bytes) -> None:
 
 def load_palette(scheme_path: Path, overrides: dict | None = None):
     raw = {}
-    if scheme_path.is_file():
-        data = json.loads(scheme_path.read_text(encoding="utf-8"))
-        raw = data.get("colours", {})
     if overrides:
+        # Use ONLY live overrides so preview/switch never mixes with stale scheme.json on disk.
         raw.update(overrides)
+    elif scheme_path.is_file():
+        data = json.loads(scheme_path.read_text(encoding="utf-8"))
+        raw = dict(data.get("colours", {}))
+        if "mode" in data:
+            raw["_mode"] = data["mode"]
 
     surface_raw = hex_norm(raw.get("surface"), "#1e2326")
     bg_raw = hex_norm(raw.get("background"), surface_raw)
@@ -130,27 +133,30 @@ def load_palette(scheme_path: Path, overrides: dict | None = None):
     bg = surface_raw if bg_raw == "#000000" and surface_raw != "#000000" else bg_raw
     fg = hex_norm(raw.get("onSurface") or raw.get("onBackground"), "#e6e9ba")
     accent = hex_norm(raw.get("primary"), "#dae74f")
-    cursor = hex_norm(raw.get("tertiary") or raw.get("primaryFixed"), accent)
-    surface = hex_norm(raw.get("surfaceContainer") or raw.get("surfaceContainerHigh"), "#191b04")
-    surface_high = hex_norm(raw.get("surfaceContainerHigh"), surface)
-    surface_highest = hex_norm(raw.get("surfaceContainerHighest"), surface_high)
-    surface_low = hex_norm(raw.get("surfaceContainerLow"), bg)
-    surface_lowest = hex_norm(raw.get("surfaceContainerLowest"), "#000000")
-    on_surface_var = hex_norm(raw.get("onSurfaceVariant"), fg)
-    outline = hex_norm(raw.get("outline"), on_surface_var)
-    outline_var = hex_norm(raw.get("outlineVariant"), surface_high)
     secondary = hex_norm(raw.get("secondary"), accent)
+    tertiary = hex_norm(raw.get("tertiary") or raw.get("primaryFixed"), accent)
+    cursor = tertiary
+    surface = hex_norm(raw.get("surfaceContainer") or raw.get("surfaceContainerHigh"), _blend(bg, fg, 0.06))
+    surface_high = hex_norm(raw.get("surfaceContainerHigh"), _blend(bg, fg, 0.10))
+    surface_highest = hex_norm(raw.get("surfaceContainerHighest"), _blend(bg, fg, 0.14))
+    surface_low = hex_norm(raw.get("surfaceContainerLow"), _blend(bg, fg, 0.03))
+    surface_lowest = hex_norm(raw.get("surfaceContainerLowest"), bg)
+    surface_dim = hex_norm(raw.get("surfaceDim"), surface_low)
+    on_surface_var = hex_norm(raw.get("onSurfaceVariant"), _blend(fg, bg, 0.30))
+    outline = hex_norm(raw.get("outline"), _blend(fg, bg, 0.48))
+    outline_var = hex_norm(raw.get("outlineVariant"), _blend(bg, fg, 0.22))
     on_primary = hex_norm(raw.get("onPrimary"), bg)
     error = hex_norm(raw.get("error"), "#fd795a")
-    success = hex_norm(raw.get("success") or raw.get("green"), "#b5ccba")
-    warning = hex_norm(raw.get("peach") or raw.get("yellow") or raw.get("term3"), "#f0c87f")
-    link = hex_norm(raw.get("blue") or raw.get("sapphire") or raw.get("sky"), accent)
-    comment = hex_norm(raw.get("outline") or on_surface_var, "#757851")
-    string = hex_norm(raw.get("green") or raw.get("teal"), "#c8ec97")
-    number = hex_norm(raw.get("peach") or raw.get("maroon"), "#f0c87f")
-    keyword = hex_norm(raw.get("mauve") or raw.get("pink") or raw.get("tertiary"), accent)
-    function = hex_norm(raw.get("blue") or raw.get("lavender") or raw.get("sky"), accent)
-    mode = str(raw.get("_mode") or "dark").lower()
+    success = hex_norm(raw.get("success") or raw.get("green"), _blend(secondary, accent, 0.35))
+    warning = hex_norm(raw.get("peach") or raw.get("yellow"), _blend(tertiary, error, 0.45))
+    # Keep UI links cohesive with Caelestia & Telegram's active primary accent
+    link = accent
+    comment = outline
+    string = hex_norm(raw.get("green"), success)
+    number = hex_norm(raw.get("peach"), warning)
+    keyword = hex_norm(raw.get("mauve"), tertiary)
+    function = hex_norm(raw.get("blue"), secondary)
+    mode = str(raw.get("_mode") or ("light" if _luminance(bg) > _luminance(fg) else "dark")).lower()
     if mode not in ("dark", "light"):
         mode = "dark"
 
@@ -164,10 +170,12 @@ def load_palette(scheme_path: Path, overrides: dict | None = None):
         "surface_highest": surface_highest,
         "surface_low": surface_low,
         "surface_lowest": surface_lowest,
+        "surface_dim": surface_dim,
         "on_surface_variant": on_surface_var,
         "outline": outline,
         "outline_variant": outline_var,
         "secondary": secondary,
+        "tertiary": tertiary,
         "on_primary": on_primary,
         "error": error,
         "success": success,
@@ -262,18 +270,21 @@ def sync_antigravity(pal: dict) -> None:
     error = pal["error"]
 
     # 1. Antigravity 2.43+ native live-reloading Theme Plugin (~/.gemini/config/plugins/caelestia-theme/)
-    # Pure-Python 3-tier surface math (zero PIL import) written first for minimum latency.
+    # Uses Caelestia's Material 3 surface container hierarchy directly so every hue (even dynamic-black)
+    # preserves its real tint across sidebar, card, borders, links, and Strong contrast mode.
     AGY_THEME_PLUGIN_DIR.mkdir(parents=True, exist_ok=True)
     is_dark = _luminance(bg) < _luminance(fg)
-    end_dark = "#000000" if is_dark else "#ffffff"
-    agy_sidebar = _blend(bg, end_dark, 0.22 if is_dark else 0.06)
-    agy_card = _blend(bg, fg, 0.07 if is_dark else 0.03)
-    agy_card_strong = _blend(bg, fg, 0.13 if is_dark else 0.07)
-    agy_sidebar_strong = _blend(bg, end_dark, 0.35 if is_dark else 0.10)
+    agy_sidebar = surf_low if surf_low != bg else _blend(bg, surf, 0.5)
+    agy_card = surf if surf != bg else _blend(bg, fg, 0.08 if is_dark else 0.04)
+    agy_card_strong = surf_high if surf_high != agy_card else _blend(agy_card, fg, 0.08 if is_dark else 0.05)
+    agy_sidebar_strong = pal["surface_dim"] if pal["surface_dim"] != bg else agy_sidebar
     agy_fg = _readable(fg, bg, 7.0)
     agy_primary_fg = _readable(on_primary, accent, 4.5)
     agy_link = _readable(pal["link"], bg, 4.5)
     agy_code = _readable(pal["cursor"], agy_card, 4.5)
+    agy_success = _readable(pal["success"], bg, 4.0)
+    agy_warning = _readable(pal["warning"], bg, 4.0)
+    agy_error = _readable(error, bg, 4.0)
 
     theme_base = {
         "label": "Caelestia",
@@ -285,13 +296,13 @@ def sync_antigravity(pal: dict) -> None:
             "codeForeground": agy_code,
             "sidebar": agy_sidebar,
             "card": agy_card,
-            "homeGlow": accent + "22",
-            "border": outline_var + "80",
-            "cardBorder": outline_var + "a0",
+            "homeGlow": accent + "26",
+            "border": outline_var + "90",
+            "cardBorder": outline_var + "b0",
             "link": agy_link,
-            "success": pal["success"],
-            "warning": pal["warning"],
-            "error": error,
+            "success": agy_success,
+            "warning": agy_warning,
+            "error": agy_error,
             "sidebarStrong": agy_sidebar_strong,
             "cardStrong": agy_card_strong,
             "borderStrong": pal["outline"] + "cc",
@@ -301,8 +312,8 @@ def sync_antigravity(pal: dict) -> None:
             "comment": pal["comment"],
             "punctuation": on_var,
             "property": agy_link,
-            "deleted": error,
-            "inserted": pal["success"],
+            "deleted": agy_error,
+            "inserted": agy_success,
             "tag": accent,
             "constant": pal["number"],
             "number": pal["number"],
@@ -314,8 +325,8 @@ def sync_antigravity(pal: dict) -> None:
             "attrValue": pal["string"],
             "keyword": pal["keyword"],
             "function": pal["function"],
-            "className": pal["warning"],
-            "regex": pal["warning"],
+            "className": agy_warning,
+            "regex": agy_warning,
         },
     }
     dark_doc = {"id": "caelestia-dark", "mode": "dark", **theme_base}

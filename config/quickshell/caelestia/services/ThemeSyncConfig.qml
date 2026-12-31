@@ -34,9 +34,12 @@ Singleton {
     function buildColorPayload(): string {
         const p = Colours.palette;
         return JSON.stringify({
+            _mode: Colours.mode === ColoursImpl.Light ? "light" : "dark",
             background: p.surface.toString(),
             onBackground: p.onSurface.toString(),
             surface: p.surface.toString(),
+            surfaceDim: p.surfaceDim.toString(),
+            surfaceBright: p.surfaceBright.toString(),
             surfaceContainer: p.surfaceContainer.toString(),
             surfaceContainerHigh: p.surfaceContainerHigh.toString(),
             surfaceContainerHighest: p.surfaceContainerHighest.toString(),
@@ -46,11 +49,13 @@ Singleton {
             onSurfaceVariant: p.onSurfaceVariant.toString(),
             primary: p.primary.toString(),
             onPrimary: p.onPrimary.toString(),
+            primaryContainer: p.primaryContainer.toString(),
             secondary: p.secondary.toString(),
             tertiary: p.tertiary.toString(),
             outline: p.outline.toString(),
             outlineVariant: p.outlineVariant.toString(),
-            error: p.error.toString()
+            error: p.error.toString(),
+            success: p.success.toString()
         });
     }
 
