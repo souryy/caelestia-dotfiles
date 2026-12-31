@@ -94,7 +94,7 @@ Singleton {
 
     Timer {
         id: syncTimer
-        interval: 40
+        interval: 16
         repeat: false
         onTriggered: root.syncNow()
     }
