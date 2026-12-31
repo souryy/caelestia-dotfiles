@@ -29,7 +29,7 @@ Scope {
             ThemeSyncConfig.sync();
         }
 
-        function onBackgroundChanged(): void {
+        function onSurfaceChanged(): void {
             ThemeSyncConfig.sync();
         }
 

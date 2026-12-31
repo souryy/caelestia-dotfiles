@@ -78,8 +78,11 @@ def load_palette(scheme_path: Path, overrides: dict | None = None):
     if overrides:
         raw.update(overrides)
 
-    bg = hex_norm(raw.get("background") or raw.get("surface"), "#0e0f03")
-    fg = hex_norm(raw.get("onBackground") or raw.get("onSurface"), "#e6e9ba")
+    surface_raw = hex_norm(raw.get("surface"), "#1e2326")
+    bg_raw = hex_norm(raw.get("background"), surface_raw)
+    # In some Caelestia schemes, `background` is #000000 while `surface` holds the real UI base tone.
+    bg = surface_raw if bg_raw == "#000000" and surface_raw != "#000000" else bg_raw
+    fg = hex_norm(raw.get("onSurface") or raw.get("onBackground"), "#e6e9ba")
     accent = hex_norm(raw.get("primary"), "#dae74f")
     cursor = hex_norm(raw.get("tertiary") or raw.get("primaryFixed"), accent)
     surface = hex_norm(raw.get("surfaceContainer") or raw.get("surfaceContainerHigh"), "#191b04")

@@ -34,8 +34,8 @@ Singleton {
     function buildColorPayload(): string {
         const p = Colours.palette;
         return JSON.stringify({
-            background: p.background.toString(),
-            onBackground: p.onBackground.toString(),
+            background: p.surface.toString(),
+            onBackground: p.onSurface.toString(),
             surface: p.surface.toString(),
             surfaceContainer: p.surfaceContainer.toString(),
             surfaceContainerHigh: p.surfaceContainerHigh.toString(),
@@ -94,7 +94,7 @@ Singleton {
 
     Timer {
         id: syncTimer
-        interval: 16
+        interval: 40
         repeat: false
         onTriggered: root.syncNow()
     }
