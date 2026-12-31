@@ -23,6 +23,7 @@ TG_SKILL_SCRIPTS = HOME / ".gemini/config/skills/telegram-theme-engineering/scri
 
 AGY_USER_SETTINGS = HOME / ".config/Antigravity/User/settings.json"
 AGY_THEME_PLUGIN_DIR = HOME / ".gemini/config/plugins/caelestia-theme/themes"
+CHROMIUM_THEME_DIR = HOME / ".local/share/caelestia/chromium-theme"
 
 DEFAULT_TG_HEADER = (
     "// THEME EDITOR SERVICE INFO START\n"
@@ -420,14 +421,78 @@ def sync_antigravity(pal: dict) -> None:
     )
 
 
+def _rgb255(hex_code: str):
+    h = hex_code.lstrip("#")
+    return [int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)]
+
+
+def sync_chromium(pal: dict) -> None:
+    """Generate a native Chromium MV3 Theme extension with exact Caelestia RGB colors (no Monet washout)."""
+    bg = pal["background"]
+    fg = pal["foreground"]
+    accent = pal["accent"]
+    surf = pal["surface"]
+    surf_low = pal["surface_low"]
+    surf_high = pal["surface_high"]
+    on_var = pal["on_surface_variant"]
+    outline_var = pal["outline_variant"]
+
+    is_dark = _luminance(bg) < _luminance(fg)
+    frame_bg = bg
+    tab_bg = surf_low if surf_low != bg else _blend(bg, fg, 0.04 if is_dark else 0.03)
+    omni_bg = surf if surf != bg else _blend(bg, fg, 0.07 if is_dark else 0.04)
+    fg_read = _readable(fg, bg, 7.0)
+    sub_read = _readable(on_var, tab_bg, 4.5)
+    link_read = _readable(accent, bg, 4.5)
+
+    manifest = {
+        "manifest_version": 3,
+        "version": "1.0",
+        "name": "Caelestia Dynamic Theme",
+        "description": "Exact-color Chromium theme synced with Caelestia, Telegram, and Antigravity.",
+        "theme": {
+            "colors": {
+                "frame": _rgb255(frame_bg),
+                "frame_inactive": _rgb255(tab_bg),
+                "frame_incognito": _rgb255(tab_bg),
+                "frame_incognito_inactive": _rgb255(frame_bg),
+                "toolbar": _rgb255(frame_bg),
+                "toolbar_button_icon": _rgb255(fg_read),
+                "toolbar_top_separator": _rgb255(outline_var),
+                "tab_text": _rgb255(fg_read),
+                "tab_background_text": _rgb255(sub_read),
+                "tab_background_text_inactive": _rgb255(sub_read),
+                "background_tab": _rgb255(tab_bg),
+                "background_tab_inactive": _rgb255(tab_bg),
+                "bookmark_text": _rgb255(fg_read),
+                "omnibox_background": _rgb255(omni_bg),
+                "omnibox_text": _rgb255(fg_read),
+                "ntp_background": _rgb255(frame_bg),
+                "ntp_text": _rgb255(fg_read),
+                "ntp_link": _rgb255(link_read),
+                "ntp_header": _rgb255(omni_bg),
+                "button_background": _rgb255(surf_high),
+            },
+            "tints": {
+                "buttons": [-1, -1, -1],
+            },
+        },
+    }
+    write_in_place(
+        CHROMIUM_THEME_DIR / "manifest.json",
+        (json.dumps(manifest, indent=2) + "\n").encode("utf-8"),
+    )
+
+
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Sync Caelestia scheme to Telegram & Antigravity")
+    ap = argparse.ArgumentParser(description="Sync Caelestia scheme to Telegram, Antigravity & Chromium")
     ap.add_argument("--colors-json", help="Inline JSON dict of color overrides for instant live preview")
     ap.add_argument("--telegram", action="store_true", help="Force Telegram sync")
     ap.add_argument("--antigravity", action="store_true", help="Force Antigravity sync")
+    ap.add_argument("--chromium", action="store_true", help="Force Chromium theme sync")
     args = ap.parse_args()
 
-    cfg = {"telegram": True, "antigravity": True}
+    cfg = {"telegram": True, "antigravity": True, "chromium": True}
     if CONFIG_PATH.is_file():
         try:
             loaded = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
@@ -436,8 +501,10 @@ def main() -> int:
         except (json.JSONDecodeError, OSError):
             pass
 
-    do_tg = args.telegram or (not args.telegram and not args.antigravity and bool(cfg.get("telegram", True)))
-    do_agy = args.antigravity or (not args.telegram and not args.antigravity and bool(cfg.get("antigravity", True)))
+    explicit = args.telegram or args.antigravity or args.chromium
+    do_tg = args.telegram or (not explicit and bool(cfg.get("telegram", True)))
+    do_agy = args.antigravity or (not explicit and bool(cfg.get("antigravity", True)))
+    do_chr = args.chromium or (not explicit and bool(cfg.get("chromium", True)))
 
     overrides = None
     if args.colors_json:
@@ -450,6 +517,8 @@ def main() -> int:
 
     if do_agy:
         sync_antigravity(pal)
+    if do_chr:
+        sync_chromium(pal)
     if do_tg:
         sync_telegram(pal)
     return 0

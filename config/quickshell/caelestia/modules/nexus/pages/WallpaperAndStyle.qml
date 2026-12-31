@@ -170,11 +170,20 @@ PageBase {
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
 
-            last: true
             text: Tr.tr("Sync Antigravity theme")
             subtext: Tr.tr("Auto-update Antigravity colors on scheme change")
             checked: ThemeSyncConfig.antigravity
             onToggled: ThemeSyncConfig.setOpt("antigravity", checked)
+        }
+
+        ToggleRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+
+            last: true
+            text: Tr.tr("Sync Chromium theme")
+            subtext: Tr.tr("Generate exact-color Chromium theme extension")
+            checked: ThemeSyncConfig.chromium
+            onToggled: ThemeSyncConfig.setOpt("chromium", checked)
         }
 
         // Collapsible Advanced settings (sliders + reset)

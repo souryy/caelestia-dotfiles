@@ -11,6 +11,7 @@ Singleton {
     readonly property string configPath: "/home/soury/.config/caelestia/theme-sync.json"
     property bool telegram: true
     property bool antigravity: true
+    property bool chromium: true
     property bool pendingSync: false
 
     function setOpt(key: string, val: bool): void {
@@ -25,7 +26,8 @@ Singleton {
     function save(): void {
         const payload = JSON.stringify({
             telegram: telegram,
-            antigravity: antigravity
+            antigravity: antigravity,
+            chromium: chromium
         }, null, 2) + "\n";
         saveProc.command = ["sh", "-c", "printf '%s' \"$1\" > \"$2\"", "--", payload, configPath];
         saveProc.running = true;
@@ -60,13 +62,13 @@ Singleton {
     }
 
     function sync(): void {
-        if (!telegram && !antigravity)
+        if (!telegram && !antigravity && !chromium)
             return;
         syncTimer.restart();
     }
 
     function syncNow(): void {
-        if (!telegram && !antigravity)
+        if (!telegram && !antigravity && !chromium)
             return;
         if (syncProc.running) {
             pendingSync = true;
@@ -74,10 +76,12 @@ Singleton {
         }
         pendingSync = false;
         const args = ["/home/soury/.local/bin/caelestia-theme-sync", "--colors-json", buildColorPayload()];
-        if (telegram && !antigravity)
+        if (telegram)
             args.push("--telegram");
-        else if (antigravity && !telegram)
+        if (antigravity)
             args.push("--antigravity");
+        if (chromium)
+            args.push("--chromium");
         syncProc.command = args;
         syncProc.running = true;
     }
@@ -92,6 +96,8 @@ Singleton {
                     root.telegram = data.telegram;
                 if (typeof data.antigravity === "boolean")
                     root.antigravity = data.antigravity;
+                if (typeof data.chromium === "boolean")
+                    root.chromium = data.chromium;
             } catch (e) {
             }
         }
