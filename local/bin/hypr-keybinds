@@ -98,6 +98,8 @@ EXTRA_BINDS = [
     ("Shell", "Super + Shift + C", "Toggle utilities / quick settings"),
     ("Shell", "Ctrl + Super + Alt + R", "Restart Caelestia shell"),
     ("Shell", "Ctrl + Super + Shift + R", "Stop Caelestia shell"),
+    ("Capture", "Print", "Region screenshot (save & copy)"),
+    ("Capture", "Shift + Print", "Full screenshot (save & copy)"),
     ("Workspace", "Super + 1..0", "Switch to workspace 1..10 (EN/FA)"),
     ("Workspace", "Super + Shift + 1..0", "Move window to workspace 1..10"),
     ("Workspace", "Super + Shift + Alt + 1..0", "Move window silently to ws 1..10"),

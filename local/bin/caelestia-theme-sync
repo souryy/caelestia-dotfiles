@@ -349,8 +349,8 @@ def sync_antigravity(pal: dict) -> None:
     }
     dark_doc = {"id": "caelestia-dark", "mode": "dark", **theme_base}
     light_doc = {"id": "caelestia-light", "mode": "light", **theme_base}
-    write_in_place(AGY_THEME_PLUGIN_DIR / "caelestia-dark.json", (json.dumps(dark_doc, indent=2) + "\n").encode("utf-8"))
-    write_in_place(AGY_THEME_PLUGIN_DIR / "caelestia-light.json", (json.dumps(light_doc, indent=2) + "\n").encode("utf-8"))
+    atomic_write_bytes(AGY_THEME_PLUGIN_DIR / "caelestia-dark.json", (json.dumps(dark_doc, indent=2) + "\n").encode("utf-8"))
+    atomic_write_bytes(AGY_THEME_PLUGIN_DIR / "caelestia-light.json", (json.dumps(light_doc, indent=2) + "\n").encode("utf-8"))
 
     # 3. Antigravity hub app_storage.json (surface background color)
     if AGY_APP_STORAGE.is_file():
