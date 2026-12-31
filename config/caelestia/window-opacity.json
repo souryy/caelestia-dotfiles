@@ -1,4 +1,7 @@
 {
   "normal": 0.95,
-  "gameMode": 1.0
+  "gameMode": 1.0,
+  "blurEnabled": true,
+  "blurSize": 8,
+  "blurPasses": 2
 }
