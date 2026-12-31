@@ -12,10 +12,10 @@ Scope {
 
     function applyGameMode(): void {
         Hypr.extras.applyOptions(GlobalConfig.utilities.gameMode.options);
-        // Ensure zero compositor waste (HyprGlass off, VFR enabled, inactive dim off, blur/shadows/animations off)
+        // Ensure zero compositor waste (VFR enabled, inactive dim off, blur/shadows/animations off)
         extraPerfProc.command = [
             "hyprctl", "eval",
-            "hl.config({ animations = { enabled = false }, misc = { vfr = true }, decoration = { dim_inactive = false, blur = { enabled = false }, shadow = { enabled = false } } }); if hl.plugin.hyprglass then hl.plugin.hyprglass.config({ enabled = false }) end"
+            "hl.config({ animations = { enabled = false }, misc = { vfr = true }, decoration = { dim_inactive = false, blur = { enabled = false }, shadow = { enabled = false } } })"
         ];
         extraPerfProc.running = true;
         WindowOpacity.apply();
@@ -25,13 +25,12 @@ Scope {
         if (RuntimeState.gameMode) {
             root.applyGameMode();
             if (GlobalConfig.utilities.toasts.gameModeChanged)
-                Toaster.toast(Tr.tr("Game mode enabled"), Tr.tr("Paused HyprGlass, shaders, shadows, blur, animations & GPU polling"), "gamepad");
+                Toaster.toast(Tr.tr("Game mode enabled"), Tr.tr("Paused shaders, shadows, blur, animations & background GPU polling"), "gamepad");
         } else if (enableDisable) {
             Hypr.extras.message("reload");
             WindowOpacity.apply();
-            ShaderEffectsConfig.applyHyprglass();
             if (GlobalConfig.utilities.toasts.gameModeChanged)
-                Toaster.toast(Tr.tr("Game mode disabled"), Tr.tr("HyprGlass, visual effects and polling restored"), "gamepad");
+                Toaster.toast(Tr.tr("Game mode disabled"), Tr.tr("Visual effects and polling restored"), "gamepad");
         } else {
             WindowOpacity.apply();
         }

@@ -114,6 +114,4 @@ if [[ -f "$REPO_DIR/systemd/nvidia-min-clock.service" ]]; then
     echo "  sudo cp '$REPO_DIR/systemd/nvidia-min-clock.service' /etc/systemd/system/"
     echo "  sudo systemctl daemon-reload && sudo systemctl enable --now nvidia-persistenced nvidia-min-clock.service"
 fi
-echo "Optional (HyprGlass v1.3.0 Liquid Glass plugin for Hyprland 0.57):"
-echo "  git clone --depth 1 --branch v1.3.0 https://github.com/hyprnux/hyprglass.git ~/.local/share/hyprglass && (cd ~/.local/share/hyprglass && make -j\$(nproc) && mkdir -p ~/.local/lib/hyprland && cp -f hyprglass.so ~/.local/lib/hyprland/)"
 echo "Then reload Hyprland (hyprctl reload) and restart Caelestia (caelestia shell restart -d)."

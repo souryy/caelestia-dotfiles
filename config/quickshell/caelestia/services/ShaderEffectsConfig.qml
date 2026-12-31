@@ -3,8 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Caelestia.Scheme
-import Caelestia.State
 
 Singleton {
     id: root
@@ -12,7 +10,6 @@ Singleton {
     readonly property string configPath: "/home/soury/.config/caelestia/shader-effects.json"
     readonly property string shadersDir: "/home/soury/.config/caelestia/shaders"
 
-    property bool hyprglassEnabled: true
     property string panelShader: "bevel.frag.qsb"
     property real panelIntensity: 0.8
     property real panelEdgeWidth: 3.0
@@ -59,38 +56,17 @@ Singleton {
         save();
     }
 
-    function setHyprglassEnabled(v: bool): void {
-        if (hyprglassEnabled === v)
-            return;
-        hyprglassEnabled = v;
-        save();
-        applyHyprglass();
-    }
-
-    function applyHyprglass(): void {
-        const active = hyprglassEnabled && !RuntimeState.gameMode;
-        const theme = Colours.mode === ColoursImpl.Light ? "light" : "dark";
-        const lua = `if hl.plugin.hyprglass then hl.plugin.hyprglass.config({ enabled = ${active ? "true" : "false"}, default_theme = "${theme}" }) end`;
-        hgProc.command = ["hyprctl", "eval", lua];
-        hgProc.running = true;
-    }
-
     function resetDefaults(): void {
-        hyprglassEnabled = true;
         panelShader = "";
         panelIntensity = 0.8;
         panelEdgeWidth = 3.0;
         backgroundShader = "";
         backgroundParameters = [];
         save();
-        applyHyprglass();
     }
 
     function save(): void {
         const payload = JSON.stringify({
-            hyprglass: {
-                enabled: hyprglassEnabled
-            },
             panels: {
                 shader: panelShader,
                 intensity: panelIntensity,
@@ -112,8 +88,6 @@ Singleton {
         onLoaded: {
             try {
                 const data = JSON.parse(text());
-                if (data.hyprglass && typeof data.hyprglass.enabled === "boolean")
-                    root.hyprglassEnabled = data.hyprglass.enabled;
                 if (data.panels) {
                     if (typeof data.panels.shader === "string")
                         root.panelShader = data.panels.shader;
@@ -128,30 +102,9 @@ Singleton {
                     if (Array.isArray(data.background.parameters))
                         root.backgroundParameters = data.background.parameters;
                 }
-                root.applyHyprglass();
             } catch (e) {
             }
         }
-    }
-
-    Connections {
-        function onModeChanged(): void {
-            root.applyHyprglass();
-        }
-
-        target: Colours
-    }
-
-    Connections {
-        function onGameModeChanged(): void {
-            root.applyHyprglass();
-        }
-
-        target: RuntimeState
-    }
-
-    Process {
-        id: hgProc
     }
 
     Process {

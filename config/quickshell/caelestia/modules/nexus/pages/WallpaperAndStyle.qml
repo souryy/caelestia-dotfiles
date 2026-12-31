@@ -153,15 +153,6 @@ PageBase {
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
 
-            text: Tr.tr("Liquid Glass (HyprGlass)")
-            subtext: Tr.tr("Compositor-native backdrop refraction & lens glass")
-            checked: ShaderEffectsConfig.hyprglassEnabled
-            onToggled: ShaderEffectsConfig.setHyprglassEnabled(checked)
-        }
-
-        ToggleRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-
             text: Tr.tr("Dark theme")
             checked: Colours.mode === ColoursImpl.Dark
             onToggled: Colours.setMode(checked ? ColoursImpl.Dark : ColoursImpl.Light)
