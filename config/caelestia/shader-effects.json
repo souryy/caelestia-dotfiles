@@ -1,8 +1,11 @@
 {
+  "hyprglass": {
+    "enabled": true
+  },
   "panels": {
-    "shader": "grain.frag.qsb",
-    "intensity": 0.41,
-    "edgeWidth": 2.2
+    "shader": "",
+    "intensity": 0.8,
+    "edgeWidth": 3.0
   },
   "background": {
     "shader": "",

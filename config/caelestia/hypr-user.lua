@@ -120,3 +120,87 @@ hl.window_rule({
   size = "(monitor_w*0.58) (monitor_h*0.62)",
   center = true,
 })
+
+-- HyprGlass: compositor-native Liquid Glass (refraction, lens edge, chromatic aberration)
+local hyprglass_so = os.getenv("HOME") .. "/.local/lib/hyprland/hyprglass.so"
+local hg_file = io.open(hyprglass_so, "r")
+if hg_file then
+  hg_file:close()
+  hl.plugin.load(hyprglass_so)
+end
+
+if hl.plugin.hyprglass then
+  local hg = hl.plugin.hyprglass
+
+  -- Rich Liquid Glass preset for Caelestia bar, dashboard, launcher, sidebar & popouts
+  hg.preset("caelestia", {
+    blur_strength = 1.6,
+    blur_iterations = 2,
+    refraction_strength = 0.55,
+    refraction_spread = 0.65,
+    chromatic_aberration = 0.35,
+    lens_distortion = 0.22,
+    fresnel_strength = 0.55,
+    specular_strength = 0.75,
+    bevel_strength = 0.35,
+    bevel_size = 3.5,
+    edge_thickness_px = 10.0,
+    edge_height = 14.0,
+    glass_opacity = 0.90,
+    dark = {
+      brightness = 0.86,
+      contrast = 0.94,
+      saturation = 0.92,
+      adaptive_dim = 0.22,
+    },
+    light = {
+      brightness = 1.08,
+      contrast = 0.95,
+      saturation = 0.95,
+      adaptive_boost = 0.20,
+    },
+  })
+
+  -- Subtle crisp glass preset for regular translucent windows (preserves text sharpness)
+  hg.preset("window", {
+    blur_strength = 1.3,
+    blur_iterations = 2,
+    refraction_strength = 0.22,
+    refraction_spread = 0.35,
+    chromatic_aberration = 0.14,
+    lens_distortion = 0.10,
+    fresnel_strength = 0.32,
+    specular_strength = 0.45,
+    bevel_strength = 0.20,
+    bevel_size = 2.5,
+    edge_thickness_px = 8.0,
+    edge_height = 8.0,
+    glass_opacity = 0.94,
+    dark = {
+      brightness = 0.90,
+      contrast = 0.96,
+      saturation = 0.95,
+      adaptive_dim = 0.15,
+    },
+    light = {
+      brightness = 1.04,
+      contrast = 0.96,
+      saturation = 0.96,
+      adaptive_boost = 0.12,
+    },
+  })
+
+  hg.config({
+    enabled = true,
+    manage_window_blur = true,
+    skip_opaque_windows = true,
+    blur_fold = true,
+    default_theme = "dark",
+    default_preset = "window",
+    layers = { enabled = true },
+    events = { geometry = false },
+  })
+
+  hg.layer("caelestia-drawers", { preset = "caelestia", mask_threshold = 0.05 })
+  hg.layer("quickshell", { preset = "caelestia", mask_threshold = 0.05 })
+end
