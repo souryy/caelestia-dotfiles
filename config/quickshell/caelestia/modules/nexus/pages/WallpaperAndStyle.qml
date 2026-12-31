@@ -177,6 +177,7 @@ PageBase {
             visible: root.advancedExpanded
 
             SliderRow {
+                wheelEnabled: false
                 icon: "opacity"
                 label: Tr.tr("Shell base opacity")
                 valueLabel: `${Math.round(Tokens.transparency.base * 100)}%`
@@ -186,6 +187,7 @@ PageBase {
             }
 
             SliderRow {
+                wheelEnabled: false
                 icon: "layers"
                 label: Tr.tr("Shell layers opacity")
                 valueLabel: `${Math.round(Tokens.transparency.layers * 100)}%`
@@ -195,6 +197,7 @@ PageBase {
             }
 
             SliderRow {
+                wheelEnabled: false
                 icon: "opacity"
                 label: Tr.tr("Normal mode opacity")
                 valueLabel: `${Math.round(WindowOpacity.normalOpacity * 100)}%`
@@ -203,6 +206,7 @@ PageBase {
             }
 
             SliderRow {
+                wheelEnabled: false
                 icon: "gamepad"
                 label: Tr.tr("Game mode opacity")
                 valueLabel: `${Math.round(WindowOpacity.gameModeOpacity * 100)}%`
@@ -211,6 +215,7 @@ PageBase {
             }
 
             SliderRow {
+                wheelEnabled: false
                 icon: "blur_on"
                 label: Tr.tr("Blur size")
                 valueLabel: `${WindowOpacity.blurSize}`
@@ -220,6 +225,7 @@ PageBase {
             }
 
             SliderRow {
+                wheelEnabled: false
                 icon: "blur_linear"
                 label: Tr.tr("Blur passes")
                 valueLabel: `${WindowOpacity.blurPasses}`
