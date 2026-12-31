@@ -1,0 +1,10 @@
+# Convenience read-only link to /etc/xdg/quickshell/caelestia for workspace browsing
+upstream-quickshell
+
+# Generated Wayland protocol C/H files built by install.sh
+local/share/persian-zwnj/virtual-keyboard-unstable-v1-client-protocol.h
+local/share/persian-zwnj/virtual-keyboard-unstable-v1-protocol.c
+
+# Python cache
+__pycache__/
+*.pyc
