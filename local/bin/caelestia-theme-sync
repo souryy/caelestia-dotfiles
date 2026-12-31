@@ -302,44 +302,59 @@ def sync_antigravity(pal: dict) -> None:
 
     # 2. Antigravity 2.43+ native live-reloading Theme Plugin (~/.gemini/config/plugins/caelestia-theme/)
     AGY_THEME_PLUGIN_DIR.mkdir(parents=True, exist_ok=True)
-    # Use the same active scheme colors in both dark & light slots under label "Caelestia"
-    # so whichever mode Antigravity is set to, it matches Caelestia immediately.
+    # Use Telegram-style 3-tier surface hierarchy derived from the active scheme:
+    #   sidebar (navigation) < background (main canvas) < card (elevated bubbles/composer)
+    if str(TG_SKILL_SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(TG_SKILL_SCRIPTS))
+    import palette_synthesizer as ps  # type: ignore
+
+    is_dark = ps.luminance(bg) < ps.luminance(fg)
+    end_dark = "#000000" if is_dark else "#ffffff"
+    agy_sidebar = ps.blend(bg, end_dark, 0.22 if is_dark else 0.06)
+    agy_card = ps.blend(bg, fg, 0.07 if is_dark else 0.03)
+    agy_card_strong = ps.blend(bg, fg, 0.13 if is_dark else 0.07)
+    agy_sidebar_strong = ps.blend(bg, end_dark, 0.35 if is_dark else 0.10)
+    agy_fg = ps.readable(fg, bg, 7.0)
+    agy_primary_fg = ps.readable(on_primary, accent, 4.5)
+    agy_link = ps.readable(pal["link"], bg, 4.5)
+    agy_code = ps.readable(pal["cursor"], agy_card, 4.5)
+
     theme_base = {
         "label": "Caelestia",
         "seeds": {
             "background": bg,
-            "foreground": fg,
+            "foreground": agy_fg,
             "primary": accent,
-            "primaryForeground": on_primary,
-            "codeForeground": pal["cursor"],
-            "sidebar": surf_low,
-            "card": surf,
+            "primaryForeground": agy_primary_fg,
+            "codeForeground": agy_code,
+            "sidebar": agy_sidebar,
+            "card": agy_card,
             "homeGlow": accent + "22",
             "border": outline_var + "80",
             "cardBorder": outline_var + "a0",
-            "link": pal["link"],
+            "link": agy_link,
             "success": pal["success"],
             "warning": pal["warning"],
             "error": error,
-            "sidebarStrong": pal["surface_lowest"],
-            "cardStrong": surf_high,
+            "sidebarStrong": agy_sidebar_strong,
+            "cardStrong": agy_card_strong,
             "borderStrong": pal["outline"] + "cc",
             "cardBorderStrong": pal["outline"] + "dd",
         },
         "syntax": {
             "comment": pal["comment"],
             "punctuation": on_var,
-            "property": pal["link"],
+            "property": agy_link,
             "deleted": error,
             "inserted": pal["success"],
             "tag": accent,
             "constant": pal["number"],
             "number": pal["number"],
             "string": pal["string"],
-            "attrName": pal["cursor"],
-            "builtin": pal["link"],
+            "attrName": agy_code,
+            "builtin": agy_link,
             "operator": on_var,
-            "variable": fg,
+            "variable": agy_fg,
             "attrValue": pal["string"],
             "keyword": pal["keyword"],
             "function": pal["function"],
