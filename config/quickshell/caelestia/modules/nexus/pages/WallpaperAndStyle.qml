@@ -153,10 +153,28 @@ PageBase {
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
 
-            last: true
             text: Tr.tr("Dark theme")
             checked: Colours.mode === ColoursImpl.Dark
             onToggled: Colours.setMode(checked ? ColoursImpl.Dark : ColoursImpl.Light)
+        }
+
+        ToggleRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+
+            text: Tr.tr("Sync Telegram theme")
+            subtext: Tr.tr("Auto-generate & live-update Telegram Desktop palette")
+            checked: ThemeSyncConfig.telegram
+            onToggled: ThemeSyncConfig.setOpt("telegram", checked)
+        }
+
+        ToggleRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+
+            last: true
+            text: Tr.tr("Sync Antigravity theme")
+            subtext: Tr.tr("Auto-update Antigravity colors on scheme change")
+            checked: ThemeSyncConfig.antigravity
+            onToggled: ThemeSyncConfig.setOpt("antigravity", checked)
         }
 
         // Collapsible Advanced settings (sliders + reset)

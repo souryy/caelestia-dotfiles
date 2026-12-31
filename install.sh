@@ -28,7 +28,7 @@ cp -a "$REPO_DIR/config/xkb/." "$HOME/.config/xkb/"
 # 4. Local scripts
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/persian-zwnj"
 cp -a "$REPO_DIR/local/bin/." "$HOME/.local/bin/"
-chmod +x "$HOME/.local/bin/hypr-keybinds" "$HOME/.local/bin/screenshot-capture" "$HOME/.local/bin/yay"
+chmod +x "$HOME/.local/bin/hypr-keybinds" "$HOME/.local/bin/screenshot-capture" "$HOME/.local/bin/caelestia-theme-sync" "$HOME/.local/bin/yay"
 
 # 5. Build native C persian-zwnj helper
 cp -a "$REPO_DIR/local/share/persian-zwnj/." "$HOME/.local/share/persian-zwnj/"

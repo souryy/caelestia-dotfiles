@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""
+Instant theme generator & live injector for Telegram Desktop and Antigravity
+from Caelestia's active color scheme (~/.local/state/caelestia/scheme.json).
+"""
+import argparse
+import io
+import json
+import os
+import re
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+HOME = Path.home()
+SCHEME_PATH = HOME / ".local/state/caelestia/scheme.json"
+CONFIG_PATH = HOME / ".config/caelestia/theme-sync.json"
+
+TG_OUT_THEME = HOME / ".local/share/caelestia/themes/caelestia.tdesktop-theme"
+TG_EDITING_PALETTE = HOME / ".local/share/TelegramDesktop/tdata/editing-theme.tdesktop-palette"
+TG_SKILL_SCRIPTS = HOME / ".gemini/config/skills/telegram-theme-engineering/scripts"
+
+AGY_USER_SETTINGS = HOME / ".config/Antigravity/User/settings.json"
+AGY_APP_STORAGE = HOME / ".config/Antigravity/app_storage.json"
+
+DEFAULT_TG_HEADER = (
+    "// THEME EDITOR SERVICE INFO START\n"
+    "// ID: 0\n"
+    "// ACCESS: 0\n"
+    "// THEME EDITOR SERVICE INFO END\n"
+)
+
+
+def hex_norm(val: str, fallback: str = "#1e1e2e") -> str:
+    if not isinstance(val, str):
+        return fallback
+    h = val.strip().lstrip("#")
+    if len(h) >= 6 and all(c in "0123456789abcdefABCDEF" for c in h[:6]):
+        return "#" + h[:6].lower()
+    return fallback
+
+
+def atomic_write_bytes(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.tmp.")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def load_palette(scheme_path: Path, overrides: dict | None = None):
+    raw = {}
+    if scheme_path.is_file():
+        data = json.loads(scheme_path.read_text(encoding="utf-8"))
+        raw = data.get("colours", {})
+    if overrides:
+        raw.update(overrides)
+
+    bg = hex_norm(raw.get("background") or raw.get("surface"), "#0e0f03")
+    fg = hex_norm(raw.get("onBackground") or raw.get("onSurface"), "#e6e9ba")
+    accent = hex_norm(raw.get("primary"), "#dae74f")
+    cursor = hex_norm(raw.get("tertiary") or raw.get("primaryFixed"), accent)
+    surface = hex_norm(raw.get("surfaceContainer") or raw.get("surfaceContainerHigh"), "#191b04")
+    surface_high = hex_norm(raw.get("surfaceContainerHigh"), surface)
+    surface_highest = hex_norm(raw.get("surfaceContainerHighest"), surface_high)
+    surface_low = hex_norm(raw.get("surfaceContainerLow"), bg)
+    surface_lowest = hex_norm(raw.get("surfaceContainerLowest"), "#000000")
+    on_surface_var = hex_norm(raw.get("onSurfaceVariant"), fg)
+    outline = hex_norm(raw.get("outline"), on_surface_var)
+    outline_var = hex_norm(raw.get("outlineVariant"), surface_high)
+    secondary = hex_norm(raw.get("secondary"), accent)
+    on_primary = hex_norm(raw.get("onPrimary"), bg)
+    error = hex_norm(raw.get("error"), "#fd795a")
+
+    return {
+        "background": bg,
+        "foreground": fg,
+        "accent": accent,
+        "cursor": cursor,
+        "surface": surface,
+        "surface_high": surface_high,
+        "surface_highest": surface_highest,
+        "surface_low": surface_low,
+        "surface_lowest": surface_lowest,
+        "on_surface_variant": on_surface_var,
+        "outline": outline,
+        "outline_variant": outline_var,
+        "secondary": secondary,
+        "on_primary": on_primary,
+        "error": error,
+    }
+
+
+def extract_tg_header(path: Path) -> str:
+    if path.is_file():
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            m = re.match(
+                r"(// THEME EDITOR SERVICE INFO START.*?// THEME EDITOR SERVICE INFO END\s*)",
+                text,
+                re.S,
+            )
+            if m:
+                return m.group(1)
+        except OSError:
+            pass
+    return DEFAULT_TG_HEADER
+
+
+def sync_telegram(pal: dict) -> None:
+    if str(TG_SKILL_SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(TG_SKILL_SCRIPTS))
+    import palette_synthesizer as ps  # type: ignore
+
+    _, tokens = ps.build_telegram_theme_tokens(pal)
+    body = "// Generated automatically from Caelestia color scheme\n"
+    body += "".join(f"{k}: {v};\n" for k, v in tokens.items())
+
+    # 1. Live hot-reload file watched by Telegram Desktop's Theme Editor
+    if TG_EDITING_PALETTE.parent.is_dir():
+        header = extract_tg_header(TG_EDITING_PALETTE)
+        atomic_write_bytes(TG_EDITING_PALETTE, (header + body).encode("utf-8"))
+
+    # 2. Standalone .tdesktop-theme archive with fast color gradient background
+    from PIL import Image, ImageDraw
+
+    top_hex = pal["background"]
+    bot_hex = ps.blend(top_hex, pal["accent"], 0.08)
+    tr, tg, tb = ps.rgb(top_hex)
+    br, bg_c, bb = ps.rgb(bot_hex)
+    img = Image.new("RGB", (16, 256))
+    draw = ImageDraw.Draw(img)
+    for y in range(256):
+        t = y / 255.0
+        draw.line(
+            [(0, y), (15, y)],
+            fill=(
+                int((tr * (1 - t) + br * t) * 255),
+                int((tg * (1 - t) + bg_c * t) * 255),
+                int((tb * (1 - t) + bb * t) * 255),
+            ),
+        )
+    wp_buf = io.BytesIO()
+    img.save(wp_buf, format="JPEG", quality=92)
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as archive:
+        info_c = zipfile.ZipInfo("colors.tdesktop-theme", date_time=(2026, 1, 1, 0, 0, 0))
+        info_c.compress_type = zipfile.ZIP_DEFLATED
+        archive.writestr(info_c, body.encode("utf-8"))
+        info_bg = zipfile.ZipInfo("background.jpg", date_time=(2026, 1, 1, 0, 0, 0))
+        info_bg.compress_type = zipfile.ZIP_DEFLATED
+        archive.writestr(info_bg, wp_buf.getvalue())
+
+    atomic_write_bytes(TG_OUT_THEME, buf.getvalue())
+
+
+def sync_antigravity(pal: dict) -> None:
+    bg = pal["background"]
+    fg = pal["foreground"]
+    accent = pal["accent"]
+    surf = pal["surface"]
+    surf_high = pal["surface_high"]
+    surf_highest = pal["surface_highest"]
+    surf_low = pal["surface_low"]
+    on_var = pal["on_surface_variant"]
+    outline_var = pal["outline_variant"]
+    on_primary = pal["on_primary"]
+    secondary = pal["secondary"]
+    error = pal["error"]
+
+    # 1. VS Code-compatible User/settings.json (workbench.colorCustomizations)
+    settings = {}
+    if AGY_USER_SETTINGS.is_file():
+        try:
+            settings = json.loads(AGY_USER_SETTINGS.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            settings = {}
+
+    settings["workbench.colorCustomizations"] = {
+        "focusBorder": accent,
+        "foreground": fg,
+        "descriptionForeground": on_var,
+        "errorForeground": error,
+        "selection.background": accent + "55",
+        "textLink.foreground": accent,
+        "textLink.activeForeground": pal["cursor"],
+        "button.background": accent,
+        "button.foreground": on_primary,
+        "button.hoverBackground": pal["cursor"],
+        "button.secondaryBackground": surf_high,
+        "button.secondaryForeground": fg,
+        "badge.background": accent,
+        "badge.foreground": on_primary,
+        "activityBar.background": surf_low,
+        "activityBar.foreground": accent,
+        "activityBar.inactiveForeground": on_var,
+        "activityBar.border": outline_var,
+        "activityBarBadge.background": accent,
+        "activityBarBadge.foreground": on_primary,
+        "sideBar.background": surf_low,
+        "sideBar.foreground": fg,
+        "sideBar.border": outline_var,
+        "sideBarTitle.foreground": fg,
+        "sideBarSectionHeader.background": surf,
+        "sideBarSectionHeader.foreground": accent,
+        "list.activeSelectionBackground": surf_highest,
+        "list.activeSelectionForeground": fg,
+        "list.inactiveSelectionBackground": surf_high,
+        "list.hoverBackground": surf_high,
+        "list.highlightForeground": accent,
+        "editor.background": bg,
+        "editor.foreground": fg,
+        "editorCursor.foreground": accent,
+        "editor.lineHighlightBackground": surf,
+        "editor.selectionBackground": accent + "38",
+        "editorLineNumber.foreground": on_var,
+        "editorLineNumber.activeForeground": accent,
+        "editorGroupHeader.tabsBackground": surf_low,
+        "tab.activeBackground": bg,
+        "tab.activeForeground": fg,
+        "tab.activeBorderTop": accent,
+        "tab.inactiveBackground": surf_low,
+        "tab.inactiveForeground": on_var,
+        "titleBar.activeBackground": surf_low,
+        "titleBar.activeForeground": fg,
+        "titleBar.inactiveBackground": surf_low,
+        "titleBar.inactiveForeground": on_var,
+        "statusBar.background": surf_low,
+        "statusBar.foreground": fg,
+        "statusBar.border": outline_var,
+        "statusBarItem.hoverBackground": surf_high,
+        "input.background": surf,
+        "input.foreground": fg,
+        "input.border": outline_var,
+        "input.placeholderForeground": on_var,
+        "dropdown.background": surf,
+        "dropdown.foreground": fg,
+        "dropdown.border": outline_var,
+        "panel.background": surf_low,
+        "panel.border": outline_var,
+        "panelTitle.activeBorder": accent,
+        "panelTitle.activeForeground": fg,
+        "terminal.background": bg,
+        "terminal.foreground": fg,
+        "terminal.ansiBlue": secondary,
+        "terminal.ansiGreen": accent,
+        "terminal.ansiRed": error,
+        "scrollbarSlider.background": outline_var + "80",
+        "scrollbarSlider.hoverBackground": accent + "70",
+    }
+    atomic_write_bytes(
+        AGY_USER_SETTINGS,
+        (json.dumps(settings, indent=2) + "\n").encode("utf-8"),
+    )
+
+    # 2. Antigravity 2.0 hub app_storage.json (surface background color)
+    if AGY_APP_STORAGE.is_file():
+        try:
+            storage = json.loads(AGY_APP_STORAGE.read_text(encoding="utf-8"))
+            if isinstance(storage, dict) and storage.get("hubSurfaceBackgroundColor") != bg:
+                storage["hubSurfaceBackgroundColor"] = bg
+                atomic_write_bytes(
+                    AGY_APP_STORAGE,
+                    json.dumps(storage, indent=2).encode("utf-8"),
+                )
+        except (json.JSONDecodeError, OSError):
+            pass
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Sync Caelestia scheme to Telegram & Antigravity")
+    ap.add_argument("--colors-json", help="Inline JSON dict of color overrides for instant live preview")
+    ap.add_argument("--telegram", action="store_true", help="Force Telegram sync")
+    ap.add_argument("--antigravity", action="store_true", help="Force Antigravity sync")
+    args = ap.parse_args()
+
+    cfg = {"telegram": True, "antigravity": True}
+    if CONFIG_PATH.is_file():
+        try:
+            loaded = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                cfg.update(loaded)
+        except (json.JSONDecodeError, OSError):
+            pass
+
+    do_tg = args.telegram or (not args.telegram and not args.antigravity and bool(cfg.get("telegram", True)))
+    do_agy = args.antigravity or (not args.telegram and not args.antigravity and bool(cfg.get("antigravity", True)))
+
+    overrides = None
+    if args.colors_json:
+        try:
+            overrides = json.loads(args.colors_json)
+        except json.JSONDecodeError:
+            overrides = None
+
+    pal = load_palette(SCHEME_PATH, overrides)
+
+    if do_tg:
+        sync_telegram(pal)
+    if do_agy:
+        sync_antigravity(pal)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

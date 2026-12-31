@@ -7,7 +7,7 @@ echo "Syncing live configs into $REPO_DIR..."
 
 # 1. ~/.config/caelestia
 mkdir -p "$REPO_DIR/config/caelestia"
-for f in config.json dots.json hypr-user.lua hypr-vars.lua shell.json window-opacity.json system-usage.json; do
+for f in config.json dots.json hypr-user.lua hypr-vars.lua shell.json window-opacity.json system-usage.json theme-sync.json; do
     if [[ -f "$HOME/.config/caelestia/$f" ]]; then
         cp -a "$HOME/.config/caelestia/$f" "$REPO_DIR/config/caelestia/$f"
     fi
@@ -40,6 +40,7 @@ mkdir -p "$REPO_DIR/config/xkb/symbols" "$REPO_DIR/config/xkb/types"
 mkdir -p "$REPO_DIR/local/bin" "$REPO_DIR/local/share/persian-zwnj"
 [[ -f "$HOME/.local/bin/hypr-keybinds" ]] && cp -a "$HOME/.local/bin/hypr-keybinds" "$REPO_DIR/local/bin/hypr-keybinds"
 [[ -f "$HOME/.local/bin/screenshot-capture" ]] && cp -a "$HOME/.local/bin/screenshot-capture" "$REPO_DIR/local/bin/screenshot-capture"
+[[ -f "$HOME/.local/bin/caelestia-theme-sync" ]] && cp -a "$HOME/.local/bin/caelestia-theme-sync" "$REPO_DIR/local/bin/caelestia-theme-sync"
 [[ -f "$HOME/.local/bin/yay" ]] && cp -a "$HOME/.local/bin/yay" "$REPO_DIR/local/bin/yay"
 [[ -f "$HOME/.local/share/persian-zwnj/persian-zwnj.c" ]] && cp -a "$HOME/.local/share/persian-zwnj/persian-zwnj.c" "$REPO_DIR/local/share/persian-zwnj/persian-zwnj.c"
 [[ -f "$HOME/.local/share/persian-zwnj/virtual-keyboard-unstable-v1.xml" ]] && cp -a "$HOME/.local/share/persian-zwnj/virtual-keyboard-unstable-v1.xml" "$REPO_DIR/local/share/persian-zwnj/virtual-keyboard-unstable-v1.xml"
