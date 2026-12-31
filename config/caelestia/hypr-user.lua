@@ -9,7 +9,6 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 hl.env("NVD_BACKEND", "direct")
 hl.env("LIBVA_DRIVER_NAME", "nvidia")
 hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
-hl.env("QSG_RHI_BACKEND", "vulkan")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
 
 -- Input, cursor, and XWayland overrides
