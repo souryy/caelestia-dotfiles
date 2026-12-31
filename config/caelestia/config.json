@@ -22,5 +22,10 @@
         "terminal": [
             "kitty"
         ]
+    },
+    "theme": {
+        "targets": {
+            "chromium": false
+        }
     }
 }
