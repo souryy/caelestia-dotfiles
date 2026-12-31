@@ -213,6 +213,70 @@ def sync_telegram(pal: dict) -> None:
     import palette_synthesizer as ps  # type: ignore
 
     _, tokens = ps.build_telegram_theme_tokens(pal)
+
+    # Align Telegram's surfaces directly to Caelestia's Material 3 palette so it matches
+    # Antigravity and Helium 1:1 (deep base canvas + subtle container elevation).
+    bg = pal["background"]
+    fg = pal["foreground"]
+    accent = pal["accent"]
+    surf = pal["surface"]
+    surf_low = pal["surface_low"]
+    surf_high = pal["surface_high"]
+    on_var = pal["on_surface_variant"]
+    is_dark = _luminance(bg) < _luminance(fg)
+
+    nav_bg = _blend(bg, "#000000" if is_dark else "#ffffff", 0.22 if is_dark else 0.05)
+    in_bg = surf if surf != bg else _blend(bg, fg, 0.06 if is_dark else 0.03)
+    over_bg = surf_high if surf_high != in_bg else _blend(in_bg, fg, 0.06 if is_dark else 0.04)
+    out_bg = _blend(over_bg, accent, 0.16 if is_dark else 0.14)
+    sel_bg = _blend(over_bg, accent, 0.28 if is_dark else 0.22)
+    fg_base = _readable(fg, bg, 7.0)
+    sub_base = _readable(on_var, bg, 4.5)
+    fg_sel = _readable(fg, sel_bg, 6.5)
+
+    tokens.update({
+        "windowBg": bg,
+        "windowBgOver": over_bg,
+        "windowBgRipple": sel_bg,
+        "historyBg": bg,
+        "topBarBg": bg,
+        "titleBg": bg,
+        "titleBgActive": bg,
+        "historyComposeAreaBg": bg,
+        "dialogsBg": bg,
+        "dialogsBgOver": over_bg,
+        "dialogsBgActive": sel_bg,
+        "sideBarBg": nav_bg,
+        "sideBarBgActive": sel_bg,
+        "sideBarBgRipple": over_bg,
+        "boxBg": surf_low if surf_low != bg else in_bg,
+        "menuBg": in_bg,
+        "menuBgOver": over_bg,
+        "menuBgRipple": sel_bg,
+        "mediaPlayerBg": bg + "e0",
+        "msgServiceBg": over_bg + "e6",
+        "msgServiceFg": _readable(fg, over_bg, 6.0),
+        "msgInBg": in_bg,
+        "msgOutBg": out_bg,
+        "msgInBgSelected": sel_bg,
+        "msgOutBgSelected": sel_bg,
+        "historyTextInFg": _readable(fg, in_bg, 6.5),
+        "historyTextOutFg": _readable(fg, out_bg, 6.5),
+        "historyTextInFgSelected": fg_sel,
+        "historyTextOutFgSelected": fg_sel,
+        "historyLinkInFg": _readable(accent, in_bg, 4.5),
+        "historyLinkOutFg": _readable(accent, out_bg, 4.5),
+        "msgInDateFg": _readable(on_var, in_bg, 4.5),
+        "msgOutDateFg": _readable(on_var, out_bg, 4.5),
+        "windowFg": fg_base,
+        "windowBoldFg": fg_base,
+        "windowSubTextFg": sub_base,
+        "dialogsNameFg": fg_base,
+        "dialogsTextFg": sub_base,
+        "dialogsDateFg": sub_base,
+        "historyComposeAreaFg": fg_base,
+    })
+
     body = "// Generated automatically from Caelestia color scheme\n"
     body += "".join(f"{k}: {v};\n" for k, v in tokens.items())
 
@@ -222,13 +286,13 @@ def sync_telegram(pal: dict) -> None:
         header = extract_tg_header(TG_EDITING_PALETTE)
         write_in_place(TG_EDITING_PALETTE, (header + body).encode("utf-8"))
 
-    # 2. Standalone .tdesktop-theme archive with fast color gradient background
+    # 2. Standalone .tdesktop-theme archive with matching deep solid/subtle background
     from PIL import Image, ImageDraw
 
-    top_hex = pal["background"]
-    bot_hex = ps.blend(top_hex, pal["accent"], 0.08)
-    tr, tg, tb = ps.rgb(top_hex)
-    br, bg_c, bb = ps.rgb(bot_hex)
+    top_hex = bg
+    bot_hex = _blend(bg, surf_low, 0.35)
+    tr, tg, tb = _rgb(top_hex)
+    br, bg_c, bb = _rgb(bot_hex)
     img = Image.new("RGB", (16, 256))
     draw = ImageDraw.Draw(img)
     for y in range(256):
