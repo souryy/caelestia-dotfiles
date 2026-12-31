@@ -36,6 +36,7 @@
         "showClockSeconds": true
     },
     "launcher": {
+        "actionPrefix": ".",
         "useFuzzy": {
             "apps": false,
             "schemes": false
