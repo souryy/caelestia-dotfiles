@@ -23,6 +23,7 @@ TG_SKILL_SCRIPTS = HOME / ".gemini/config/skills/telegram-theme-engineering/scri
 
 AGY_USER_SETTINGS = HOME / ".config/Antigravity/User/settings.json"
 AGY_APP_STORAGE = HOME / ".config/Antigravity/app_storage.json"
+AGY_THEME_PLUGIN_DIR = HOME / ".gemini/config/plugins/caelestia-theme/themes"
 
 DEFAULT_TG_HEADER = (
     "// THEME EDITOR SERVICE INFO START\n"
@@ -92,6 +93,17 @@ def load_palette(scheme_path: Path, overrides: dict | None = None):
     secondary = hex_norm(raw.get("secondary"), accent)
     on_primary = hex_norm(raw.get("onPrimary"), bg)
     error = hex_norm(raw.get("error"), "#fd795a")
+    success = hex_norm(raw.get("success") or raw.get("green"), "#b5ccba")
+    warning = hex_norm(raw.get("peach") or raw.get("yellow") or raw.get("term3"), "#f0c87f")
+    link = hex_norm(raw.get("blue") or raw.get("sapphire") or raw.get("sky"), accent)
+    comment = hex_norm(raw.get("outline") or on_surface_var, "#757851")
+    string = hex_norm(raw.get("green") or raw.get("teal"), "#c8ec97")
+    number = hex_norm(raw.get("peach") or raw.get("maroon"), "#f0c87f")
+    keyword = hex_norm(raw.get("mauve") or raw.get("pink") or raw.get("tertiary"), accent)
+    function = hex_norm(raw.get("blue") or raw.get("lavender") or raw.get("sky"), accent)
+    mode = str(raw.get("_mode") or "dark").lower()
+    if mode not in ("dark", "light"):
+        mode = "dark"
 
     return {
         "background": bg,
@@ -109,6 +121,15 @@ def load_palette(scheme_path: Path, overrides: dict | None = None):
         "secondary": secondary,
         "on_primary": on_primary,
         "error": error,
+        "success": success,
+        "warning": warning,
+        "link": link,
+        "comment": comment,
+        "string": string,
+        "number": number,
+        "keyword": keyword,
+        "function": function,
+        "mode": mode,
     }
 
 
@@ -276,7 +297,59 @@ def sync_antigravity(pal: dict) -> None:
         (json.dumps(settings, indent=2) + "\n").encode("utf-8"),
     )
 
-    # 2. Antigravity 2.0 hub app_storage.json (surface background color)
+    # 2. Antigravity 2.43+ native live-reloading Theme Plugin (~/.gemini/config/plugins/caelestia-theme/)
+    AGY_THEME_PLUGIN_DIR.mkdir(parents=True, exist_ok=True)
+    # Use the same active scheme colors in both dark & light slots under label "Caelestia"
+    # so whichever mode Antigravity is set to, it matches Caelestia immediately.
+    theme_base = {
+        "label": "Caelestia",
+        "seeds": {
+            "background": bg,
+            "foreground": fg,
+            "primary": accent,
+            "primaryForeground": on_primary,
+            "codeForeground": pal["cursor"],
+            "sidebar": surf_low,
+            "card": surf,
+            "homeGlow": accent + "22",
+            "border": outline_var + "80",
+            "cardBorder": outline_var + "a0",
+            "link": pal["link"],
+            "success": pal["success"],
+            "warning": pal["warning"],
+            "error": error,
+            "sidebarStrong": pal["surface_lowest"],
+            "cardStrong": surf_high,
+            "borderStrong": pal["outline"] + "cc",
+            "cardBorderStrong": pal["outline"] + "dd",
+        },
+        "syntax": {
+            "comment": pal["comment"],
+            "punctuation": on_var,
+            "property": pal["link"],
+            "deleted": error,
+            "inserted": pal["success"],
+            "tag": accent,
+            "constant": pal["number"],
+            "number": pal["number"],
+            "string": pal["string"],
+            "attrName": pal["cursor"],
+            "builtin": pal["link"],
+            "operator": on_var,
+            "variable": fg,
+            "attrValue": pal["string"],
+            "keyword": pal["keyword"],
+            "function": pal["function"],
+            "className": pal["warning"],
+            "regex": pal["warning"],
+        },
+    }
+    dark_doc = {"id": "caelestia-dark", "mode": "dark", **theme_base}
+    light_doc = {"id": "caelestia-light", "mode": "light", **theme_base}
+    write_in_place(AGY_THEME_PLUGIN_DIR / "caelestia-dark.json", (json.dumps(dark_doc, indent=2) + "\n").encode("utf-8"))
+    write_in_place(AGY_THEME_PLUGIN_DIR / "caelestia-light.json", (json.dumps(light_doc, indent=2) + "\n").encode("utf-8"))
+
+    # 3. Antigravity hub app_storage.json (surface background color)
     if AGY_APP_STORAGE.is_file():
         try:
             storage = json.loads(AGY_APP_STORAGE.read_text(encoding="utf-8"))

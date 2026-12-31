@@ -40,7 +40,13 @@ cp -a "$REPO_DIR/local/share/persian-zwnj/." "$HOME/.local/share/persian-zwnj/"
         -o "$HOME/.local/bin/persian-zwnj" $(pkg-config --cflags --libs wayland-client)
 )
 
-# 6. makepkg.conf
+# 6. Antigravity live theme plugin
+if [[ -f "$REPO_DIR/config/antigravity-theme-plugin/plugin.json" ]]; then
+    mkdir -p "$HOME/.gemini/config/plugins/caelestia-theme/themes"
+    cp -a "$REPO_DIR/config/antigravity-theme-plugin/plugin.json" "$HOME/.gemini/config/plugins/caelestia-theme/plugin.json"
+fi
+
+# 7. makepkg.conf
 [[ -f "$REPO_DIR/makepkg.conf" ]] && cp -a "$REPO_DIR/makepkg.conf" "$HOME/.makepkg.conf"
 
 echo ""

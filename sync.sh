@@ -48,7 +48,12 @@ mkdir -p "$REPO_DIR/local/bin" "$REPO_DIR/local/share/persian-zwnj"
 # 5. makepkg.conf
 [[ -f "$HOME/.makepkg.conf" ]] && cp -a "$HOME/.makepkg.conf" "$REPO_DIR/makepkg.conf"
 
-# 6. NVIDIA min-clock systemd unit
+# 6. Antigravity live theme plugin
+mkdir -p "$REPO_DIR/config/antigravity-theme-plugin"
+[[ -f "$HOME/.gemini/config/plugins/caelestia-theme/plugin.json" ]] && \
+    cp -a "$HOME/.gemini/config/plugins/caelestia-theme/plugin.json" "$REPO_DIR/config/antigravity-theme-plugin/plugin.json"
+
+# 7. NVIDIA min-clock systemd unit
 mkdir -p "$REPO_DIR/systemd"
 if [[ -f /etc/systemd/system/nvidia-min-clock.service ]]; then
     cp -a /etc/systemd/system/nvidia-min-clock.service "$REPO_DIR/systemd/nvidia-min-clock.service"
