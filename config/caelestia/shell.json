@@ -19,16 +19,41 @@
         "persistent": true,
         "popouts": {
             "activeWindow": true,
+            "statusIcons": true,
             "tray": true
         },
         "showOnHover": true,
+        "statusIcons": [
+            {
+                "enabled": true,
+                "id": "kbLayout"
+            },
+            {
+                "enabled": true,
+                "id": "battery"
+            },
+            {
+                "enabled": true,
+                "id": "bluetooth"
+            },
+            {
+                "enabled": true,
+                "id": "network"
+            },
+            {
+                "enabled": true,
+                "id": "audio"
+            }
+        ],
         "tray": {
             "background": true,
             "compact": false,
             "recolour": true
         },
         "workspaces": {
+            "maxWindowIcons": 4,
             "occupiedBg": false,
+            "showWindows": true,
             "shown": 5
         }
     },

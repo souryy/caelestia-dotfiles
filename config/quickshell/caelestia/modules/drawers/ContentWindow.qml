@@ -63,7 +63,7 @@ StyledWindow {
     name: "drawers"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: (fsTransitionProg > 0 && contentItem.Config.general.showOverFullscreen) || (specialWs && hasFullscreenOnNormalWs) ? WlrLayer.Overlay : WlrLayer.Top
-    WlrLayershell.keyboardFocus: screenState.launcher || screenState.session ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: screenState.launcher || screenState.session || screenState.sidebar ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: hasFullscreen ? emptyRegion : regions
 
@@ -102,6 +102,12 @@ StyledWindow {
         bar: bar
         panels: panels
         win: root
+    }
+
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.screenState.sidebar && !root.screenState.launcher && !root.screenState.session
+        onActivated: root.screenState.sidebar = false
     }
 
     HyprlandFocusGrab {

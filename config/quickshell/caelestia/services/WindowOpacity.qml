@@ -97,6 +97,7 @@ Singleton {
     function applyNow(): void {
         const val = (RuntimeState.gameMode ? gameModeOpacity : normalOpacity).toFixed(2);
         let lua = `hl.window_rule({ match = { fullscreen = false }, opacity = "${val} override" })`;
+        lua += `; hl.window_rule({ match = { class = "(?i)(helium|firefox|brave-browser|chromium|google-chrome|zen|microsoft-edge|vivaldi).*", title = ".*(YouTube|Picture(-| )in(-| )[Pp]icture).*" }, opaque = true, opacity = "1.0 override" })`;
         if (!RuntimeState.gameMode) {
             const bEn = blurEnabled ? "true" : "false";
             lua += `; hl.config({ decoration = { blur = { enabled = ${bEn}, size = ${blurSize}, passes = ${blurPasses} } } })`;

@@ -30,6 +30,8 @@ StyledListView {
     function stateForText(text: string): string {
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
+            if (text === `${prefix}emoji` || text.startsWith(`${prefix}emoji `))
+                return "emoji";
             for (const action of ["calc", "scheme"])
                 if (text.startsWith(`${prefix}${action} `))
                     return action;
@@ -48,6 +50,10 @@ StyledListView {
             return [0];
         case "scheme":
             return Schemes.query(text);
+        case "emoji": {
+            const _all = Emojis.all;
+            return Emojis.query(text);
+        }
         default:
             return Apps.search(text);
         }
@@ -154,12 +160,19 @@ StyledListView {
             PropertyChanges {
                 root.delegate: schemeItem
             }
+        },
+        State {
+            name: "emoji"
+
+            PropertyChanges {
+                root.delegate: emojiItem
+            }
         }
     ]
 
     transitions: Transition {
-        from: "apps,actions,calc,scheme"
-        to: "apps,actions,calc,scheme"
+        from: "apps,actions,calc,scheme,emoji"
+        to: "apps,actions,calc,scheme,emoji"
 
         SequentialAnimation {
             ParallelAnimation {
@@ -306,6 +319,14 @@ StyledListView {
         id: schemeItem
 
         SchemeItem {
+            list: root
+        }
+    }
+
+    Component {
+        id: emojiItem
+
+        EmojiItem {
             list: root
         }
     }

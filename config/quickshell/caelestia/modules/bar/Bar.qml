@@ -17,7 +17,7 @@ ColumnLayout {
     required property ScreenState screenState
     required property BarPopouts.Wrapper popouts
     required property bool fullscreen
-    readonly property int vPadding: Tokens.padding.large
+    readonly property int vPadding: Tokens.padding.medium
 
     function closeTray(): void {
         if (!Config.bar.tray.compact)
@@ -77,6 +77,17 @@ ColumnLayout {
 
     function handleWheel(y: real, angleDelta: point): void {
         const ch = childAt(width / 2, y) as EntryWrapper;
+        if (ch?.entryId === "statusIcons") {
+            const items = (ch.item as StatusIcons).items;
+            const icon = items.childAt(items.width / 2, mapToItem(items, 0, y).y);
+            if (icon?.name === "audio") {
+                if (angleDelta.y > 0)
+                    Audio.incrementVolume();
+                else if (angleDelta.y < 0)
+                    Audio.decrementVolume();
+                return;
+            }
+        }
         if (ch?.entryId === "workspaces" && Config.bar.scrollActions.workspaces) {
             // Workspace scroll
             const mon = Hypr.monitorFor(screen);

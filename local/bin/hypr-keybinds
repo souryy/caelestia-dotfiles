@@ -94,6 +94,7 @@ VAR_LABELS = {
 # Static bindings from hyprland/keybinds.lua & hypr-user.lua
 EXTRA_BINDS = [
     ("Shell", "Super + K / Super + /", "Keybinds cheatsheet"),
+    ("Clipboard", "Super + V", "Clipboard history (pin, delete, clear)"),
     ("Shell", "Super + D", "Toggle dashboard"),
     ("Shell", "Super + Shift + C", "Toggle utilities / quick settings"),
     ("Shell", "Ctrl + Super + Alt + R", "Restart Caelestia shell"),

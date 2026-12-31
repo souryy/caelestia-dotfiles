@@ -52,4 +52,7 @@ return {
     kbScreenshot               = "",
     kbScreenshotRegion         = "SUPER + SHIFT + S",
     kbColorPicker              = "SUPER + Print", -- frees SUPER + SHIFT + C for Utilities
+
+    -- Native Caelestia clipboard history (SUPER + V handled in hypr-user.lua)
+    kbClipboard                = "",
 }

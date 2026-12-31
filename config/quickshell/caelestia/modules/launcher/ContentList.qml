@@ -21,9 +21,10 @@ Item {
     required property int rounding
 
     readonly property bool showKeybinds: Keybinds.active
-    readonly property bool showWallpapers: !showKeybinds && search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}wallpaper `)
-    readonly property var currentList: showKeybinds ? keybindList.item : showWallpapers ? wallpaperList.item : appList.item // Can be either ListView or PathView, so can't type properly
-    property string animState: showKeybinds ? "keybinds" : showWallpapers ? "wallpapers" : "apps"
+    readonly property bool showClipboard: !showKeybinds && Clipboard.active
+    readonly property bool showWallpapers: !showKeybinds && !showClipboard && search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}wallpaper `)
+    readonly property var currentList: showKeybinds ? keybindList.item : showClipboard ? clipboardList.item : showWallpapers ? wallpaperList.item : appList.item // Can be either ListView or PathView, so can't type properly
+    property string animState: showKeybinds ? "keybinds" : showClipboard ? "clipboard" : showWallpapers ? "wallpapers" : "apps"
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
@@ -53,6 +54,20 @@ Item {
                 root.implicitWidth: root.Tokens.sizes.launcher.itemWidth
                 root.implicitHeight: Math.min(root.maxHeight, keybindList.implicitHeight > 0 ? keybindList.implicitHeight : empty.implicitHeight)
                 keybindList.active: true
+            }
+
+            AnchorChanges {
+                anchors.left: root.parent.left
+                anchors.right: root.parent.right
+            }
+        },
+        State {
+            name: "clipboard"
+
+            PropertyChanges {
+                root.implicitWidth: root.Tokens.sizes.launcher.itemWidth
+                root.implicitHeight: Math.min(root.maxHeight, Math.max(clipboardList.implicitHeight, empty.implicitHeight))
+                clipboardList.active: true
             }
 
             AnchorChanges {
@@ -122,6 +137,21 @@ Item {
     }
 
     Loader {
+        id: clipboardList
+
+        active: false
+
+        anchors.fill: parent
+
+        sourceComponent: ClipboardList {
+            objectName: "launcherClipboardList"
+
+            search: root.search
+            screenState: root.screenState
+        }
+    }
+
+    Loader {
         id: wallpaperList
 
         asynchronous: true
@@ -154,7 +184,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         MaterialIcon {
-            text: root.state === "wallpapers" ? "wallpaper_slideshow" : "manage_search"
+            text: root.state === "wallpapers" ? "wallpaper_slideshow" : root.state === "clipboard" ? "content_paste_off" : "manage_search"
             color: Colours.palette.onSurfaceVariant
             fontStyle: Tokens.font.icon.extraLarge
 
@@ -165,13 +195,13 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             StyledText {
-                text: root.state === "wallpapers" ? Tr.tr("No wallpapers found") : Tr.tr("No results")
+                text: root.state === "wallpapers" ? Tr.tr("No wallpapers found") : root.state === "clipboard" ? Tr.tr("Clipboard is empty") : Tr.tr("No results")
                 color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.builders.large.weight(Font.Medium).build()
             }
 
             StyledText {
-                text: root.state === "wallpapers" && Wallpapers.model.entries.length === 0 ? Tr.tr("Try putting some wallpapers in %1").arg(Paths.shortenHome(LibConfig.wallpapersDir)) : Tr.tr("Try searching for something else")
+                text: root.state === "wallpapers" && Wallpapers.model.entries.length === 0 ? Tr.tr("Try putting some wallpapers in %1").arg(Paths.shortenHome(LibConfig.wallpapersDir)) : root.state === "clipboard" ? Tr.tr("Copy text or images to see them here") : Tr.tr("Try searching for something else")
                 color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.medium
             }

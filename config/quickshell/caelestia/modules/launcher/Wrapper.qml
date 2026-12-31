@@ -40,7 +40,9 @@ Item {
     Component.onCompleted: Qt.callLater(() => {
         Apps;
         Keybinds;
-    }) // Load apps and keybinds on init
+        Clipboard;
+        Emojis;
+    }) // Load launcher services on init
 
     Behavior on offsetScale {
         Anim {}

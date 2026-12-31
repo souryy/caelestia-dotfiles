@@ -71,10 +71,12 @@ Scope {
         onReleased: {
             if (!root.launcherInterrupted && !root.hasFullscreen) {
                 const screenState = ShellState.forActive();
-                if (screenState.launcher && Keybinds.active) {
+                if (screenState.launcher && (Keybinds.active || Clipboard.active)) {
                     Keybinds.active = false;
+                    Clipboard.active = false;
                 } else {
                     Keybinds.active = false;
+                    Clipboard.active = false;
                     screenState.launcher = !screenState.launcher;
                 }
             }
@@ -102,8 +104,29 @@ Scope {
             if (screenState.launcher && Keybinds.active) {
                 screenState.launcher = false;
             } else {
+                Clipboard.active = false;
                 Keybinds.reload();
                 Keybinds.active = true;
+                screenState.launcher = true;
+            }
+        }
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "clipboard"
+        description: "Toggle clipboard history"
+        onPressed: {
+            if (root.hasFullscreen)
+                return;
+            const screenState = ShellState.forActive();
+            if (screenState.launcher && Clipboard.active) {
+                screenState.launcher = false;
+            } else {
+                Keybinds.active = false;
+                Clipboard.reload();
+                Clipboard.active = true;
                 screenState.launcher = true;
             }
         }

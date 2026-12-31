@@ -86,9 +86,10 @@ hl.bind("CTRL + ALT + SHIFT + Tab", hl.dsp.focus({ monitor = "-1" }))
 hl.bind("SUPER + D", hl.dsp.global("caelestia:dashboard"))
 hl.bind("SUPER + SHIFT + C", hl.dsp.global("caelestia:utilities"))
 
--- Native Caelestia Launcher in keybinds mode
+-- Native Caelestia Launcher in keybinds & clipboard modes
 hl.bind("SUPER + K", hl.dsp.global("caelestia:keybinds"))
 hl.bind("SUPER + slash", hl.dsp.global("caelestia:keybinds"))
+hl.bind("SUPER + V", hl.dsp.global("caelestia:clipboard"))
 
 -- Windows-style screenshots (save to ~/Pictures/Screenshots + copy to clipboard)
 hl.bind("Print", hl.dsp.exec_cmd("/home/soury/.local/bin/screenshot-capture region"))
@@ -96,3 +97,24 @@ hl.bind("SHIFT + Print", hl.dsp.exec_cmd("/home/soury/.local/bin/screenshot-capt
 
 -- Reliable ZWNJ (نیم‌فاصله) in Electron/Wayland apps on Persian layout
 hl.bind("CTRL + SHIFT + code:11", hl.dsp.exec_cmd("/home/soury/.local/bin/persian-zwnj"))
+
+-- Classless/titleless popups (e.g. tooltips): never steal focus (caelestia#551)
+hl.window_rule({ match = { class = "^$", title = "^$" }, no_focus = true, no_initial_focus = true })
+
+-- Keep browsers opaque when watching YouTube or Picture-in-Picture (caelestia#507 + Helium)
+hl.window_rule({
+  match = {
+    class = "(?i)(helium|firefox|brave-browser|chromium|google-chrome|zen|microsoft-edge|vivaldi).*",
+    title = ".*(YouTube|Picture(-| )in(-| )[Pp]icture).*",
+  },
+  opaque = true,
+  opacity = "1.0 override",
+})
+
+-- Floating updater terminal launched from Nexus System Updates
+hl.window_rule({
+  match = { class = "caelestia-updater" },
+  float = true,
+  size = "(monitor_w*0.58) (monitor_h*0.62)",
+  center = true,
+})

@@ -22,7 +22,10 @@ Item {
     implicitWidth: listWrapper.width + padding * 2
     implicitHeight: search.height + listWrapper.height + padding + search.anchors.bottomMargin
 
-    Component.onDestruction: Keybinds.active = false
+    Component.onDestruction: {
+        Keybinds.active = false;
+        Clipboard.active = false;
+    }
 
     Item {
         id: listWrapper
@@ -61,10 +64,17 @@ Item {
         topPadding: Math.round((Tokens.padding.medium + Tokens.padding.large) / 2)
         bottomPadding: Math.round((Tokens.padding.medium + Tokens.padding.large) / 2)
 
-        placeholderText: Keybinds.active ? Tr.tr("Search keybinds...") : Tr.tr("Type \"%1\" for commands").arg(GlobalConfig.launcher.actionPrefix)
+        placeholderText: Keybinds.active ? Tr.tr("Search keybinds...") : Clipboard.active ? Tr.tr("Search clipboard...") : Tr.tr("Type \"%1\" for commands").arg(GlobalConfig.launcher.actionPrefix)
 
         onAccepted: {
             if (Keybinds.active) {
+                root.screenState.launcher = false;
+                return;
+            }
+            if (Clipboard.active) {
+                const clipItem = list.currentList?.currentItem;
+                if (clipItem?.modelData)
+                    Clipboard.copy(clipItem.modelData);
                 root.screenState.launcher = false;
                 return;
             }

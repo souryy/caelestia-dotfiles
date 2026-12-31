@@ -141,6 +141,7 @@ Item {
                 WrappedLoader {
                     id: storageCard
 
+                    Layout.minimumWidth: implicitWidth
                     active: Config.dashboard.performance.showStorage
                     sourceComponent: StorageCard {}
                 }
@@ -148,6 +149,7 @@ Item {
                 WrappedLoader {
                     id: networkCard
 
+                    Layout.minimumWidth: (item as NetworkCard)?.minWidth ?? 0
                     active: Config.dashboard.performance.showNetwork
                     sourceComponent: NetworkCard {}
                 }
@@ -155,6 +157,7 @@ Item {
                 WrappedLoader {
                     id: memoryCard
 
+                    Layout.minimumWidth: implicitWidth
                     active: Config.dashboard.performance.showMemory
                     sourceComponent: MemoryCard {}
                 }
