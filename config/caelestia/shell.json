@@ -1,7 +1,10 @@
 {
     "appearance": {
         "transparency": {
-            "enabled": false
+            "base": 0.95,
+            "blurEnabled": true,
+            "enabled": true,
+            "layers": 0.8
         }
     },
     "bar": {

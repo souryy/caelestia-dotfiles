@@ -15,6 +15,8 @@ import qs.modules.nexus.common
 PageBase {
     id: root
 
+    property bool advancedExpanded: false
+
     title: Tr.tr("Wallpaper & style")
 
     ColumnLayout {
@@ -129,69 +131,14 @@ PageBase {
             onToggled: GlobalConfig.appearance.transparency.enabled = checked
         }
 
-        SliderRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-
-            icon: "opacity"
-            label: Tr.tr("Shell base opacity")
-            valueLabel: `${Math.round(Tokens.transparency.base * 100)}%`
-            value: Tokens.transparency.base
-            enabled: Tokens.transparency.enabled
-            onMoved: v => GlobalConfig.appearance.transparency.base = Math.round(v * 100) / 100
-        }
-
-        SliderRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-
-            icon: "layers"
-            label: Tr.tr("Shell layers opacity")
-            valueLabel: `${Math.round(Tokens.transparency.layers * 100)}%`
-            value: Tokens.transparency.layers
-            enabled: Tokens.transparency.enabled
-            onMoved: v => GlobalConfig.appearance.transparency.layers = Math.round(v * 100) / 100
-        }
-
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
 
-            text: Tr.tr("Blur")
+            text: Tr.tr("Shell blur")
             subtext: Tr.tr("Blur shell surfaces")
             disabled: !Tokens.transparency.enabled
             checked: Tokens.transparency.blurEnabled
             onToggled: GlobalConfig.appearance.transparency.blurEnabled = checked
-        }
-
-        ToggleRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-
-            last: true
-            text: Tr.tr("Dark theme")
-            checked: Colours.mode === ColoursImpl.Dark
-            onToggled: Colours.setMode(checked ? ColoursImpl.Dark : ColoursImpl.Light)
-        }
-
-        // Window opacity & Hyprland blur
-        SectionHeader {
-            text: Tr.tr("Window opacity & blur")
-        }
-
-        SliderRow {
-            first: true
-            icon: "opacity"
-            label: Tr.tr("Normal mode opacity")
-            valueLabel: `${Math.round(WindowOpacity.normalOpacity * 100)}%`
-            value: (WindowOpacity.normalOpacity - 0.5) / 0.5
-            onMoved: v => WindowOpacity.setNormalOpacity(0.5 + 0.5 * v)
-        }
-
-        SliderRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-
-            icon: "gamepad"
-            label: Tr.tr("Game mode opacity")
-            valueLabel: `${Math.round(WindowOpacity.gameModeOpacity * 100)}%`
-            value: (WindowOpacity.gameModeOpacity - 0.5) / 0.5
-            onMoved: v => WindowOpacity.setGameModeOpacity(0.5 + 0.5 * v)
         }
 
         ToggleRow {
@@ -203,27 +150,95 @@ PageBase {
             onToggled: WindowOpacity.setBlurEnabled(checked)
         }
 
-        SliderRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-
-            icon: "blur_on"
-            label: Tr.tr("Blur size")
-            valueLabel: `${WindowOpacity.blurSize}`
-            value: (WindowOpacity.blurSize - 1) / 19
-            enabled: WindowOpacity.blurEnabled
-            onMoved: v => WindowOpacity.setBlurSize(1 + Math.round(v * 19))
-        }
-
-        SliderRow {
+        ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
 
             last: true
-            icon: "blur_linear"
-            label: Tr.tr("Blur passes")
-            valueLabel: `${WindowOpacity.blurPasses}`
-            value: (WindowOpacity.blurPasses - 1) / 4
-            enabled: WindowOpacity.blurEnabled
-            onMoved: v => WindowOpacity.setBlurPasses(1 + Math.round(v * 4))
+            text: Tr.tr("Dark theme")
+            checked: Colours.mode === ColoursImpl.Dark
+            onToggled: Colours.setMode(checked ? ColoursImpl.Dark : ColoursImpl.Light)
+        }
+
+        // Collapsible Advanced settings (sliders + reset)
+        RowButton {
+            first: true
+            last: !root.advancedExpanded
+            icon: "tune"
+            text: Tr.tr("Advanced settings")
+            subtext: Tr.tr("Opacity and blur sliders")
+            trailingIcon: root.advancedExpanded ? "expand_less" : "expand_more"
+            onClicked: root.advancedExpanded = !root.advancedExpanded
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            spacing: Tokens.spacing.extraSmall / 2
+            visible: root.advancedExpanded
+
+            SliderRow {
+                icon: "opacity"
+                label: Tr.tr("Shell base opacity")
+                valueLabel: `${Math.round(Tokens.transparency.base * 100)}%`
+                value: Tokens.transparency.base
+                enabled: Tokens.transparency.enabled
+                onMoved: v => GlobalConfig.appearance.transparency.base = Math.round(v * 100) / 100
+            }
+
+            SliderRow {
+                icon: "layers"
+                label: Tr.tr("Shell layers opacity")
+                valueLabel: `${Math.round(Tokens.transparency.layers * 100)}%`
+                value: Tokens.transparency.layers
+                enabled: Tokens.transparency.enabled
+                onMoved: v => GlobalConfig.appearance.transparency.layers = Math.round(v * 100) / 100
+            }
+
+            SliderRow {
+                icon: "opacity"
+                label: Tr.tr("Normal mode opacity")
+                valueLabel: `${Math.round(WindowOpacity.normalOpacity * 100)}%`
+                value: (WindowOpacity.normalOpacity - 0.5) / 0.5
+                onMoved: v => WindowOpacity.setNormalOpacity(0.5 + 0.5 * v)
+            }
+
+            SliderRow {
+                icon: "gamepad"
+                label: Tr.tr("Game mode opacity")
+                valueLabel: `${Math.round(WindowOpacity.gameModeOpacity * 100)}%`
+                value: (WindowOpacity.gameModeOpacity - 0.5) / 0.5
+                onMoved: v => WindowOpacity.setGameModeOpacity(0.5 + 0.5 * v)
+            }
+
+            SliderRow {
+                icon: "blur_on"
+                label: Tr.tr("Blur size")
+                valueLabel: `${WindowOpacity.blurSize}`
+                value: (WindowOpacity.blurSize - 1) / 19
+                enabled: WindowOpacity.blurEnabled
+                onMoved: v => WindowOpacity.setBlurSize(1 + Math.round(v * 19))
+            }
+
+            SliderRow {
+                icon: "blur_linear"
+                label: Tr.tr("Blur passes")
+                valueLabel: `${WindowOpacity.blurPasses}`
+                value: (WindowOpacity.blurPasses - 1) / 4
+                enabled: WindowOpacity.blurEnabled
+                onMoved: v => WindowOpacity.setBlurPasses(1 + Math.round(v * 4))
+            }
+
+            RowButton {
+                last: true
+                icon: "restart_alt"
+                text: Tr.tr("Reset to defaults")
+                subtext: Tr.tr("Restore default opacity and blur values")
+                onClicked: {
+                    GlobalConfig.appearance.transparency.base = 0.85;
+                    GlobalConfig.appearance.transparency.layers = 0.4;
+                    WindowOpacity.resetDefaults();
+                }
+            }
         }
     }
 }

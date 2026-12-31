@@ -68,6 +68,16 @@ Singleton {
             apply();
     }
 
+    function resetDefaults(): void {
+        normalOpacity = 0.95;
+        gameModeOpacity = 1.0;
+        blurEnabled = true;
+        blurSize = 8;
+        blurPasses = 2;
+        save();
+        apply();
+    }
+
     function save(): void {
         const payload = JSON.stringify({
             normal: normalOpacity,
