@@ -41,6 +41,19 @@ def hex_norm(val: str, fallback: str = "#1e1e2e") -> str:
     return fallback
 
 
+def write_in_place(path: Path, data: bytes) -> None:
+    """Write without replacing the inode so QFileSystemWatcher/inotify keeps firing."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file():
+        with open(path, "r+b") as f:
+            f.seek(0)
+            f.write(data)
+            f.truncate()
+    else:
+        with open(path, "wb") as f:
+            f.write(data)
+
+
 def atomic_write_bytes(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.tmp.")
@@ -125,9 +138,10 @@ def sync_telegram(pal: dict) -> None:
     body += "".join(f"{k}: {v};\n" for k, v in tokens.items())
 
     # 1. Live hot-reload file watched by Telegram Desktop's Theme Editor
+    # Write in-place to preserve inode for QFileSystemWatcher (inotify).
     if TG_EDITING_PALETTE.parent.is_dir():
         header = extract_tg_header(TG_EDITING_PALETTE)
-        atomic_write_bytes(TG_EDITING_PALETTE, (header + body).encode("utf-8"))
+        write_in_place(TG_EDITING_PALETTE, (header + body).encode("utf-8"))
 
     # 2. Standalone .tdesktop-theme archive with fast color gradient background
     from PIL import Image, ImageDraw

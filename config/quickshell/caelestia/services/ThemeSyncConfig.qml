@@ -11,6 +11,7 @@ Singleton {
     readonly property string configPath: "/home/soury/.config/caelestia/theme-sync.json"
     property bool telegram: true
     property bool antigravity: true
+    property bool pendingSync: false
 
     function setOpt(key: string, val: bool): void {
         if (root[key] === val)
@@ -63,9 +64,10 @@ Singleton {
         if (!telegram && !antigravity)
             return;
         if (syncProc.running) {
-            syncTimer.restart();
+            pendingSync = true;
             return;
         }
+        pendingSync = false;
         const args = ["/home/soury/.local/bin/caelestia-theme-sync", "--colors-json", buildColorPayload()];
         if (telegram && !antigravity)
             args.push("--telegram");
@@ -99,6 +101,12 @@ Singleton {
 
     Process {
         id: syncProc
+        onExited: {
+            if (root.pendingSync) {
+                root.pendingSync = false;
+                root.syncNow();
+            }
+        }
     }
 
     Process {
