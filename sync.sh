@@ -7,7 +7,7 @@ echo "Syncing live configs into $REPO_DIR..."
 
 # 1. ~/.config/caelestia
 mkdir -p "$REPO_DIR/config/caelestia"
-for f in config.json dots.json hypr-user.lua hypr-vars.lua shell.json window-opacity.json; do
+for f in config.json dots.json hypr-user.lua hypr-vars.lua shell.json window-opacity.json system-usage.json; do
     if [[ -f "$HOME/.config/caelestia/$f" ]]; then
         cp -a "$HOME/.config/caelestia/$f" "$REPO_DIR/config/caelestia/$f"
     fi

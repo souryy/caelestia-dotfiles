@@ -114,14 +114,16 @@ ColumnLayout {
                 const entries = root.Config.bar.entries.values.filter(e => e.enabled);
                 const out = entries.slice();
 
-                // Insert systemUsage directly above tray
-                const trayIdx = out.findIndex(e => e.id === "tray");
-                const clockFallback = out.findIndex(e => e.id === "clock");
-                const insertAt = trayIdx >= 0 ? trayIdx : (clockFallback >= 0 ? clockFallback : out.length);
-                out.splice(insertAt, 0, {
-                    id: "systemUsage",
-                    enabled: true
-                });
+                // Insert systemUsage directly above tray when enabled
+                if (SystemUsageConfig.anyVisible) {
+                    const trayIdx = out.findIndex(e => e.id === "tray");
+                    const clockFallback = out.findIndex(e => e.id === "clock");
+                    const insertAt = trayIdx >= 0 ? trayIdx : (clockFallback >= 0 ? clockFallback : out.length);
+                    out.splice(insertAt, 0, {
+                        id: "systemUsage",
+                        enabled: true
+                    });
+                }
 
                 // Move clock directly below statusIcons (under battery icon)
                 const clockIdx = out.findIndex(e => e.id === "clock");

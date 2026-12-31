@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "background": true,
+  "showCpu": true,
+  "showCpuTemp": false,
+  "showRam": true,
+  "showGpu": true,
+  "showGpuTemp": false,
+  "showStorage": false,
+  "showNetwork": false
+}
