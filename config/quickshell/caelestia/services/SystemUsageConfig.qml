@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Caelestia.State
 
 Singleton {
     id: root
@@ -20,11 +19,7 @@ Singleton {
     property bool showStorage: false
     property bool showNetwork: false
 
-    property int scaledGpuPct: 0
-    property int gpuTempC: 0
-
     readonly property bool anyVisible: enabled && (showCpu || showCpuTemp || showRam || showGpu || showGpuTemp || showStorage || showNetwork)
-    readonly property bool needNvidiaPoll: enabled && !RuntimeState.gameMode && (showGpu || showGpuTemp)
 
     function setOpt(key: string, val: bool): void {
         if (root[key] === val)
@@ -62,33 +57,6 @@ Singleton {
                 }
             } catch (e) {
             }
-        }
-    }
-
-    Process {
-        id: nvProc
-        command: ["nvidia-smi", "--query-gpu=utilization.gpu,clocks.current.graphics,clocks.max.graphics,temperature.gpu", "--format=csv,noheader,nounits"]
-        running: root.needNvidiaPoll
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const parts = text.trim().split(",").map(s => Number(s.trim()));
-                if (parts.length === 4 && parts[2] > 0 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
-                    const scaled = Math.min(100, Math.max(0, Math.round(parts[0] * (parts[1] / parts[2]))));
-                    root.scaledGpuPct = scaled;
-                    if (!Number.isNaN(parts[3]))
-                        root.gpuTempC = Math.round(parts[3]);
-                }
-            }
-        }
-    }
-
-    Timer {
-        interval: 2000
-        repeat: true
-        running: root.needNvidiaPoll
-        onTriggered: {
-            if (!nvProc.running)
-                nvProc.running = true;
         }
     }
 

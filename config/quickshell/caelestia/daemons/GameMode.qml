@@ -25,12 +25,12 @@ Scope {
         if (RuntimeState.gameMode) {
             root.applyGameMode();
             if (GlobalConfig.utilities.toasts.gameModeChanged)
-                Toaster.toast(Tr.tr("Game mode enabled"), Tr.tr("Paused shaders, shadows, blur, animations & background GPU polling"), "gamepad");
+                Toaster.toast(Tr.tr("Game mode enabled"), Tr.tr("Paused shaders, shadows, blur & animations"), "gamepad");
         } else if (enableDisable) {
             Hypr.extras.message("reload");
             WindowOpacity.apply();
             if (GlobalConfig.utilities.toasts.gameModeChanged)
-                Toaster.toast(Tr.tr("Game mode disabled"), Tr.tr("Visual effects and polling restored"), "gamepad");
+                Toaster.toast(Tr.tr("Game mode disabled"), Tr.tr("Visual effects restored"), "gamepad");
         } else {
             WindowOpacity.apply();
         }

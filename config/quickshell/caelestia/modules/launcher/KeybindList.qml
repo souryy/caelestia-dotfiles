@@ -19,7 +19,7 @@ StyledListView {
     model: ScriptModel {
         values: {
             const _all = Keybinds.all;
-            return Keybinds.query(root.search.text);
+            return LayoutSearch.query(root.search.text, q => Keybinds.query(q));
         }
         onValuesChanged: root.currentIndex = 0
     }

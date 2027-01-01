@@ -5,7 +5,6 @@ import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.Scheme
 import Caelestia.Services
-import Caelestia.State
 import qs.components
 import qs.services
 
@@ -17,8 +16,8 @@ StyledRect {
     readonly property int cpuPct: Math.round((Cpu.percentage ?? 0) * 100)
     readonly property int cpuTemp: Math.round(Cpu.temperature ?? 0)
     readonly property int memPct: Math.round((Memory.percentage ?? 0) * 100)
-    readonly property int gpuPct: SystemUsageConfig.scaledGpuPct
-    readonly property int gpuTemp: SystemUsageConfig.gpuTempC
+    readonly property int gpuPct: Math.round(Gpu.percentage * 100)
+    readonly property int gpuTemp: Math.round(Gpu.temperature)
     readonly property int storagePct: Math.round((Storage.percentage ?? 0) * 100)
     readonly property real netTotal: (NetworkUsage.downloadSpeed ?? 0) + (NetworkUsage.uploadSpeed ?? 0)
 
@@ -41,28 +40,35 @@ StyledRect {
     radius: Tokens.rounding.full
 
     Loader {
-        active: !RuntimeState.gameMode && SystemUsageConfig.enabled && (SystemUsageConfig.showCpu || SystemUsageConfig.showCpuTemp)
+        active: SystemUsageConfig.enabled && (SystemUsageConfig.showGpu || SystemUsageConfig.showGpuTemp)
+        sourceComponent: ServiceRef {
+            service: Gpu
+        }
+    }
+
+    Loader {
+        active: SystemUsageConfig.enabled && (SystemUsageConfig.showCpu || SystemUsageConfig.showCpuTemp)
         sourceComponent: ServiceRef {
             service: Cpu
         }
     }
 
     Loader {
-        active: !RuntimeState.gameMode && SystemUsageConfig.enabled && SystemUsageConfig.showRam
+        active: SystemUsageConfig.enabled && SystemUsageConfig.showRam
         sourceComponent: ServiceRef {
             service: Memory
         }
     }
 
     Loader {
-        active: !RuntimeState.gameMode && SystemUsageConfig.enabled && SystemUsageConfig.showStorage
+        active: SystemUsageConfig.enabled && SystemUsageConfig.showStorage
         sourceComponent: ServiceRef {
             service: Storage
         }
     }
 
     Loader {
-        active: !RuntimeState.gameMode && SystemUsageConfig.enabled && SystemUsageConfig.showNetwork
+        active: SystemUsageConfig.enabled && SystemUsageConfig.showNetwork
         sourceComponent: ServiceRef {
             service: NetworkUsage
         }

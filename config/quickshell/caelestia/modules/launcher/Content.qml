@@ -89,7 +89,7 @@ Item {
                     else
                         currentItem.modelData.onClicked(list.currentList);
                 } else {
-                    Apps.launch(currentItem.modelData);
+                    LayoutSearch.activate(currentItem.modelData);
                     root.screenState.launcher = false;
                 }
             }

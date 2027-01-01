@@ -1,12 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
 import Quickshell.Services.UPower
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Scheme
 import Caelestia.Services
-import Caelestia.State
 import qs.components
 import qs.modules.dashboard.performance
 
@@ -93,43 +91,15 @@ Item {
                     active: Config.dashboard.performance.showGpu && Gpu.type !== GpuType.None
 
                     sourceComponent: HeroCard {
-                        id: gpuHero
-
-                        property real scaledUsage: Gpu.percentage
-
                         icon: "desktop_windows"
                         label: Tr.tr("GPU")
                         subLabel: Gpu.name || (Gpu.detecting ? Tr.tr("Detecting GPU...") : Tr.trCtx("None", "GPU name"))
-                        usage: scaledUsage
+                        usage: Gpu.percentage
                         temperature: Gpu.temperature
                         accent: Colours.palette.secondary
 
                         ServiceRef {
                             service: Gpu
-                        }
-
-                        Process {
-                            id: nvClockProc
-                            command: ["nvidia-smi", "--query-gpu=utilization.gpu,clocks.current.graphics,clocks.max.graphics", "--format=csv,noheader,nounits"]
-                            running: true
-                            stdout: StdioCollector {
-                                onStreamFinished: {
-                                    const parts = text.trim().split(",").map(s => Number(s.trim()));
-                                    if (parts.length === 3 && parts[2] > 0 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
-                                        gpuHero.scaledUsage = Math.min(1, Math.max(0, (parts[0] / 100) * (parts[1] / parts[2])));
-                                    }
-                                }
-                            }
-                        }
-
-                        Timer {
-                            interval: 1500
-                            repeat: true
-                            running: !RuntimeState.gameMode
-                            onTriggered: {
-                                if (!nvClockProc.running)
-                                    nvClockProc.running = true;
-                            }
                         }
                     }
                 }

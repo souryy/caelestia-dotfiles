@@ -65,7 +65,7 @@ PageBase {
 
         ToggleRow {
             text: Tr.tr("GPU usage")
-            subtext: Tr.tr("Show clock-normalized NVIDIA GPU percentage")
+            subtext: Tr.tr("Show GPU utilization percentage")
             disabled: !SystemUsageConfig.enabled
             checked: SystemUsageConfig.showGpu
             onToggled: SystemUsageConfig.setOpt("showGpu", checked)

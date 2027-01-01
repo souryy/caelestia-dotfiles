@@ -22,12 +22,12 @@ ColumnLayout {
 
     readonly property var imageItems: {
         const _all = Clipboard.all;
-        const items = Clipboard.queryImages(root.search.text);
+        const items = LayoutSearch.query(root.search.text, q => Clipboard.queryImages(q));
         return pinnedOnly ? items.filter(it => !!it.pinned) : items;
     }
     readonly property var textItems: {
         const _all = Clipboard.all;
-        const items = Clipboard.queryTexts(root.search.text);
+        const items = LayoutSearch.query(root.search.text, q => Clipboard.queryTexts(q));
         return pinnedOnly ? items.filter(it => !!it.pinned) : items;
     }
 

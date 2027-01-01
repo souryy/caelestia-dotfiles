@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BACKUP_DIR="$HOME/.cache/caelestia-dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
+BACKUP_DIR="$HOME/.cache/caelestia-dotfiles-backup-$(date +%Y%m%d-%H%M%S-%N)"
 backed_up=0
 
 backup_if_real() {
@@ -42,32 +42,12 @@ link_file() {
 
 echo "Linking Caelestia live workspace from $REPO_DIR..."
 
+python3 "$REPO_DIR/quickshell_overlay.py" install "$BACKUP_DIR"
+
 # 1. Directory symlinks (atomic writes inside stay inside the repo)
 link_dir "$REPO_DIR/config/caelestia" "$HOME/.config/caelestia"
 link_dir "$REPO_DIR/config/xkb" "$HOME/.config/xkb"
 link_dir "$REPO_DIR/local/share/persian-zwnj" "$HOME/.local/share/persian-zwnj"
-
-# 2. Quickshell Caelestia override: seed upstream base if missing, then symlink each custom QML file
-if [[ ! -d "$HOME/.config/quickshell/caelestia" ]]; then
-    if [[ -d /etc/xdg/quickshell/caelestia ]]; then
-        mkdir -p "$HOME/.config/quickshell"
-        cp -a /etc/xdg/quickshell/caelestia "$HOME/.config/quickshell/caelestia"
-    else
-        echo "Warning: /etc/xdg/quickshell/caelestia not found. Install caelestia-shell first." >&2
-        mkdir -p "$HOME/.config/quickshell/caelestia"
-    fi
-fi
-
-while IFS= read -r -d '' src_file; do
-    rel="${src_file#$REPO_DIR/config/quickshell/caelestia/}"
-    dst_file="$HOME/.config/quickshell/caelestia/$rel"
-    mkdir -p "$(dirname "$dst_file")"
-    if [[ -L "$dst_file" && "$(readlink -f "$dst_file")" == "$(readlink -f "$src_file")" ]]; then
-        continue
-    fi
-    rm -f "$dst_file"
-    ln -s "$src_file" "$dst_file"
-done < <(find "$REPO_DIR/config/quickshell/caelestia" -type f -print0)
 
 # Convenience read-only upstream link inside workspace (gitignored)
 if [[ -d /etc/xdg/quickshell/caelestia && ! -e "$REPO_DIR/upstream-quickshell" ]]; then

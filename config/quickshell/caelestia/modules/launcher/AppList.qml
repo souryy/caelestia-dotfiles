@@ -45,17 +45,17 @@ StyledListView {
     function resultsForText(text: string): var {
         switch (stateForText(text)) {
         case "actions":
-            return Actions.query(text);
+            return LayoutSearch.query(text, q => Actions.query(q));
         case "calc":
             return [0];
         case "scheme":
-            return Schemes.query(text);
+            return LayoutSearch.query(text, q => Schemes.query(q));
         case "emoji": {
             const _all = Emojis.all;
-            return Emojis.query(text);
+            return LayoutSearch.query(text, q => Emojis.query(q));
         }
         default:
-            return Apps.search(text);
+            return LayoutSearch.apps(text);
         }
     }
 
